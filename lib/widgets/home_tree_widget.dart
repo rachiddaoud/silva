@@ -6,6 +6,8 @@ import 'package:silva/models/tree/tree_parameters.dart';
 import 'package:silva/services/preferences_service.dart';
 import 'package:silva/services/tree_service.dart';
 import 'package:silva/widgets/procedural_tree_widget.dart';
+import 'package:silva/widgets/resource_action_button.dart';
+import 'package:silva/widgets/sparkle_animation.dart';
 
 class HomeTreeWidget extends StatefulWidget {
   const HomeTreeWidget({super.key});
@@ -17,6 +19,7 @@ class HomeTreeWidget extends StatefulWidget {
 class _HomeTreeWidgetState extends State<HomeTreeWidget> {
   late TreeParameters _treeParameters;
   final TreeController _treeController = TreeController();
+  final List<Widget> _sparkles = [];
 
   @override
   void initState() {
@@ -78,7 +81,7 @@ class _HomeTreeWidgetState extends State<HomeTreeWidget> {
 
   bool _isProcessing = false;
 
-  Future<void> _handleDebugAction(Future<void> Function() action) async {
+  Future<void> _handleDebugAction(Future<void> Function() action, {bool showSparkle = false, Color sparkleColor = Colors.yellowAccent}) async {
     if (_isProcessing) return;
     
     setState(() {
@@ -88,11 +91,35 @@ class _HomeTreeWidgetState extends State<HomeTreeWidget> {
     await action();
     _saveTree();
     
+    if (showSparkle && mounted) {
+      _addSparkle(sparkleColor);
+    }
+    
     if (mounted) {
       setState(() {
         _isProcessing = false;
       });
     }
+  }
+
+  void _addSparkle(Color color) {
+    final sparkleKey = UniqueKey();
+    final sparkle = SparkleAnimation(
+      key: sparkleKey,
+      position: const Offset(85, 95), // Center of tree (125/2 - 40)
+      color: color,
+      onComplete: () {
+        if (mounted) {
+          setState(() {
+            _sparkles.removeWhere((w) => w.key == sparkleKey);
+          });
+        }
+      },
+    );
+    
+    setState(() {
+      _sparkles.add(sparkle);
+    });
   }
 
   @override
@@ -127,45 +154,75 @@ class _HomeTreeWidgetState extends State<HomeTreeWidget> {
               tooltip: 'Infos arbre',
             ),
           ),
-          // Debug buttons
+          // Resource Action Buttons
+          // Left - Add Leaf
+          Positioned(
+            left: 20,
+            top: 90,
+            child: ResourceActionButton(
+              assetPath: 'assets/tree/leaf.png',
+              onPressed: () => _handleDebugAction(
+                () async {
+                  _treeController.addLeaf();
+                },
+                showSparkle: true,
+                sparkleColor: const Color(0xFF4CAF50),
+              ),
+              borderColor: const Color(0xFF4CAF50),
+              tooltip: 'Add Leaf',
+              size: 80,
+              imageScale: 1.4,
+            ),
+          ),
+          // Right - Add Flower
+          Positioned(
+            right: 20,
+            top: 90,
+            child: ResourceActionButton(
+              assetPath: 'assets/tree/flower.png',
+              onPressed: () => _handleDebugAction(
+                () async {
+                  _treeController.addFlower();
+                },
+                showSparkle: true,
+                sparkleColor: const Color(0xFFE91E63),
+              ),
+              borderColor: const Color(0xFFE91E63),
+              tooltip: 'Add Flower',
+              size: 80,
+              imageScale: 1.4,
+            ),
+          ),
+          // Bottom - Water Plant (+1 Day)
+          Positioned(
+            bottom: -10,
+            left: 0,
+            right: 0,
+            child: Center(
+              child: ResourceActionButton(
+                assetPath: 'assets/icons/water_drop.png',
+                onPressed: () => _handleDebugAction(() async {
+                  _treeController.grow();
+                }),
+                borderColor: const Color(0xFF2196F3),
+                tooltip: 'Water Plant (+1 Day)',
+                size: 80,
+                imageScale: 1.4,
+              ),
+            ),
+          ),
+          // Debug buttons (keep on top right for debugging)
           Positioned(
             right: 16,
             top: 40,
             child: Column(
               children: [
                 _buildDebugButton(
-                  icon: Icons.add,
-                  label: "Leaf",
-                  color: Colors.green,
-                  onTap: () => _handleDebugAction(() async {
-                    _treeController.addLeaf();
-                  }),
-                ),
-                const SizedBox(height: 6),
-                _buildDebugButton(
-                  icon: Icons.local_florist,
-                  label: "Flower",
-                  color: Colors.pink,
-                  onTap: () => _handleDebugAction(() async {
-                    _treeController.addFlower();
-                  }),
-                ),
-                const SizedBox(height: 6),
-                _buildDebugButton(
                   icon: Icons.delete_outline,
                   label: "Kill",
                   color: Colors.brown,
                   onTap: () => _handleDebugAction(() async {
                     _treeController.decayLeaf();
-                  }),
-                ),
-                const SizedBox(height: 6),
-                _buildDebugButton(
-                  icon: Icons.wb_sunny,
-                  label: "+1 Day",
-                  color: Colors.orange,
-                  onTap: () => _handleDebugAction(() async {
-                    _treeController.grow();
                   }),
                 ),
                 const SizedBox(height: 6),
@@ -195,6 +252,8 @@ class _HomeTreeWidgetState extends State<HomeTreeWidget> {
               ],
             ),
           ),
+          // Sparkle animations
+          ..._sparkles,
         ],
       ),
     );

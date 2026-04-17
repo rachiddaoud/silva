@@ -125,20 +125,19 @@ struct TreeWidgetEntryView : View {
     var entry: TreeProvider.Entry
 
     var body: some View {
-        ZStack {
-            Color.white
-            if let image = entry.image {
-                Image(uiImage: image)
-                    .resizable()
-                    .scaledToFit()
-                    .padding(4)
-            } else {
-                Text("Grow your tree in Silva")
-                    .font(.caption)
-                    .foregroundColor(.gray)
-            }
+        if let image = entry.image {
+            Image(uiImage: image)
+                .resizable()
+                .scaledToFill()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .clipped()
+        } else {
+            Text("Grow your tree in Silva")
+                .font(.caption)
+                .foregroundColor(.gray)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(Color.white)
         }
-        .background(Color.white)
     }
 }
 
@@ -148,8 +147,6 @@ struct TreeWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: TreeProvider()) { entry in
             TreeWidgetEntryView(entry: entry)
-                .padding()
-                .background(Color.white)
         }
         .configurationDisplayName("My Silva Tree")
         .description("View the growth of your digital tree.")

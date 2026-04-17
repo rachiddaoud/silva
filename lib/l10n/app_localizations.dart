@@ -1208,6 +1208,48 @@ abstract class AppLocalizations {
   /// **'Commencer'**
   String get onboardingContinue;
 
+  /// No description provided for @noHistoryYet.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun historique pour le moment'**
+  String get noHistoryYet;
+
+  /// No description provided for @shareTreeText.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mon arbre de croissance 🌳✨ #Silva'**
+  String get shareTreeText;
+
+  /// No description provided for @shareThoughtText.
+  ///
+  /// In fr, this message translates to:
+  /// **'Une pensée pour toi ✨ #Silva'**
+  String get shareThoughtText;
+
+  /// No description provided for @deleteVictoryTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer cette victoire ?'**
+  String get deleteVictoryTitle;
+
+  /// No description provided for @deleteVictoryMessage.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette action est irréversible.'**
+  String get deleteVictoryMessage;
+
+  /// No description provided for @delete.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer'**
+  String get delete;
+
+  /// No description provided for @shareErrorWithMessage.
+  ///
+  /// In fr, this message translates to:
+  /// **'Erreur lors du partage : {message}'**
+  String shareErrorWithMessage(String message);
+
   /// No description provided for @genericErrorWithMessage.
   ///
   /// In fr, this message translates to:

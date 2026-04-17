@@ -308,6 +308,18 @@
   "onboardingTitle": "Where are you in your serenity cycle?",
   "onboardingSubtitle": "Choose the journey that fits you best.",
   "onboardingContinue": "Get started",
+  "noHistoryYet": "No history yet",
+  "shareTreeText": "My growth tree 🌳✨ #Silva",
+  "shareThoughtText": "A thought for you ✨ #Silva",
+  "deleteVictoryTitle": "Delete this victory?",
+  "deleteVictoryMessage": "This action cannot be undone.",
+  "delete": "Delete",
+  "shareErrorWithMessage": "Error while sharing: {message}",
+  "@shareErrorWithMessage": {
+    "placeholders": {
+      "message": { "type": "String" }
+    }
+  },
   "genericErrorWithMessage": "Error: {message}",
   "@genericErrorWithMessage": {
     "placeholders": {

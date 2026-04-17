@@ -63,10 +63,10 @@ class _DailyQuoteCardState extends State<DailyQuoteCard> {
       final file = await File('${tempDir.path}/quote.png').create();
       await file.writeAsBytes(pngBytes);
 
-      // Share
+      if (!mounted) return;
       await Share.shareXFiles(
         [XFile(file.path)],
-        text: 'Une pensée pour toi ✨ #Silva',
+        text: AppLocalizations.of(context)!.shareThoughtText,
       );
     } catch (e) {
       debugPrint('Error sharing image: $e');

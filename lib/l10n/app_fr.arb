@@ -308,6 +308,18 @@
   "onboardingTitle": "Où en êtes-vous dans votre cycle de sérénité ?",
   "onboardingSubtitle": "Choisissez le parcours qui vous correspond le mieux.",
   "onboardingContinue": "Commencer",
+  "noHistoryYet": "Aucun historique pour le moment",
+  "shareTreeText": "Mon arbre de croissance 🌳✨ #Silva",
+  "shareThoughtText": "Une pensée pour toi ✨ #Silva",
+  "deleteVictoryTitle": "Supprimer cette victoire ?",
+  "deleteVictoryMessage": "Cette action est irréversible.",
+  "delete": "Supprimer",
+  "shareErrorWithMessage": "Erreur lors du partage : {message}",
+  "@shareErrorWithMessage": {
+    "placeholders": {
+      "message": { "type": "String" }
+    }
+  },
   "genericErrorWithMessage": "Erreur : {message}",
   "@genericErrorWithMessage": {
     "placeholders": {

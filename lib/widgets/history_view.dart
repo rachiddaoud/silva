@@ -140,7 +140,7 @@ class _HistoryViewState extends State<HistoryView> {
             ),
             const SizedBox(height: 16),
             Text(
-              'Aucun historique pour le moment', // TODO: Localize
+              AppLocalizations.of(context)!.noHistoryYet,
               style: TextStyle(
                 fontSize: 16,
                 color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
@@ -650,22 +650,23 @@ class _VictoryTag extends StatelessWidget {
   }
 
   Future<bool> _confirmDelete(BuildContext context) async {
+    final l10n = AppLocalizations.of(context)!;
     final result = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Supprimer cette victoire ?'),
-        content: const Text('Cette action est irréversible.'),
+        title: Text(l10n.deleteVictoryTitle),
+        content: Text(l10n.deleteVictoryMessage),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Annuler'),
+            child: Text(l10n.cancel),
           ),
           TextButton(
             onPressed: () => Navigator.of(context).pop(true),
             style: TextButton.styleFrom(
               foregroundColor: Colors.red,
             ),
-            child: const Text('Supprimer'),
+            child: Text(l10n.delete),
           ),
         ],
       ),

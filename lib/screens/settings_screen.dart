@@ -1,4 +1,5 @@
 import 'dart:math';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../models/theme_config.dart';
@@ -761,39 +762,45 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     }
                   },
                 ),
-                const SizedBox(height: 16),
-                _buildSettingsTile(
-                  icon: Icons.schedule_outlined,
-                  title: 'Test Scheduled (1 min)',
-                  subtitle: 'Schedule a notification for 1 minute from now',
-                  color: Colors.orange,
-                  onTap: () async {
-                    try {
-                      await NotificationService.debugScheduleTestNotification();
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: const Text('Test notification scheduled for 1 minute from now!'),
-                            backgroundColor: theme.colorScheme.secondary,
-                            behavior: SnackBarBehavior.floating,
-                            duration: const Duration(seconds: 3),
-                          ),
-                        );
+                // Debug-only tile: scheduling a 1-minute delayed notification
+                // is useful to QA the background delivery path but should
+                // never be visible in production builds.
+                if (kDebugMode) ...[
+                  const SizedBox(height: 16),
+                  _buildSettingsTile(
+                    icon: Icons.schedule_outlined,
+                    title: 'Test Scheduled (1 min)',
+                    subtitle: 'Schedule a notification for 1 minute from now',
+                    color: Colors.orange,
+                    onTap: () async {
+                      try {
+                        await NotificationService.debugScheduleTestNotification();
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: const Text(
+                                  'Test notification scheduled for 1 minute from now!'),
+                              backgroundColor: theme.colorScheme.secondary,
+                              behavior: SnackBarBehavior.floating,
+                              duration: const Duration(seconds: 3),
+                            ),
+                          );
+                        }
+                      } catch (e) {
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text('Error: $e'),
+                              backgroundColor: theme.colorScheme.error,
+                              behavior: SnackBarBehavior.floating,
+                              duration: const Duration(seconds: 5),
+                            ),
+                          );
+                        }
                       }
-                    } catch (e) {
-                      if (context.mounted) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text('Error: $e'),
-                            backgroundColor: theme.colorScheme.error,
-                            behavior: SnackBarBehavior.floating,
-                            duration: const Duration(seconds: 5),
-                          ),
-                        );
-                      }
-                    }
-                  },
-                ),
+                    },
+                  ),
+                ],
                 const SizedBox(height: 16),
                 _buildSettingsTile(
                   icon: Icons.feedback_outlined,
@@ -1028,7 +1035,12 @@ class _CategorySelectorScreenState extends State<_CategorySelectorScreen>
       debugPrint('Error saving category: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Erreur: $e')),
+          SnackBar(
+            content: Text(
+              AppLocalizations.of(context)!
+                  .genericErrorWithMessage(e.toString()),
+            ),
+          ),
         );
       }
     } finally {

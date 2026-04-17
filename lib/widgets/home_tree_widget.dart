@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'dart:async';
@@ -534,7 +535,11 @@ class _HomeTreeWidgetState extends State<HomeTreeWidget> with WidgetsBindingObse
 
   @override
   Widget build(BuildContext context) {
-    // Wrap the original build content with a Stack to add the FAB
+    // The debug FAB is QA-only. In release builds it disappears entirely so
+    // users never see the bug-report button on their home screen.
+    if (!kDebugMode) {
+      return _buildTreeContent(context);
+    }
     return Stack(
       children: [
         _buildTreeContent(context),
@@ -863,10 +868,11 @@ class _HomeTreeWidgetState extends State<HomeTreeWidget> with WidgetsBindingObse
         );
       }
 
+      if (!mounted) return;
       // Share with Silva branding
       await Share.shareXFiles(
         [XFile(file.path)],
-        text: 'Mon arbre de croissance 🌳✨ #Silva',
+        text: AppLocalizations.of(context)!.shareTreeText,
         sharePositionOrigin: sharePositionOrigin,
       );
     } catch (e) {
@@ -874,7 +880,10 @@ class _HomeTreeWidgetState extends State<HomeTreeWidget> with WidgetsBindingObse
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Erreur lors du partage: $e'),
+            content: Text(
+              AppLocalizations.of(context)!
+                  .shareErrorWithMessage(e.toString()),
+            ),
             backgroundColor: Theme.of(context).colorScheme.error,
           ),
         );

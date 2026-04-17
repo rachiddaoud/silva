@@ -643,6 +643,29 @@ class AppLocalizationsFr extends AppLocalizations {
   String get onboardingContinue => 'Commencer';
 
   @override
+  String get noHistoryYet => 'Aucun historique pour le moment';
+
+  @override
+  String get shareTreeText => 'Mon arbre de croissance 🌳✨ #Silva';
+
+  @override
+  String get shareThoughtText => 'Une pensée pour toi ✨ #Silva';
+
+  @override
+  String get deleteVictoryTitle => 'Supprimer cette victoire ?';
+
+  @override
+  String get deleteVictoryMessage => 'Cette action est irréversible.';
+
+  @override
+  String get delete => 'Supprimer';
+
+  @override
+  String shareErrorWithMessage(String message) {
+    return 'Erreur lors du partage : $message';
+  }
+
+  @override
   String genericErrorWithMessage(String message) {
     return 'Erreur : $message';
   }

@@ -47,5 +47,11 @@ app.*.map.json
 
 /videos
 
-android/key.properties
-android/upload-keystore-play.jks
+# Local secrets (keystore, Play JSON key, signing passwords)
+secrets/
+
+# Ruby / Fastlane (local install, do not commit gems)
+vendor/bundle/
+.bundle_home/
+.bundle/*
+!.bundle/config

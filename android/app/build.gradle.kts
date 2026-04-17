@@ -9,7 +9,7 @@ plugins {
 }
 
 val keystoreProperties = Properties()
-val keystorePropertiesFile = rootProject.file("key.properties")
+val keystorePropertiesFile = rootProject.file("../secrets/key.properties")
 if (keystorePropertiesFile.exists()) {
     keystoreProperties.load(keystorePropertiesFile.inputStream())
 }
@@ -57,8 +57,8 @@ android {
             signingConfig = if (keystorePropertiesFile.exists()) {
                 signingConfigs.getByName("release")
             } else {
-                logger.warn("android/key.properties is missing, falling back to debug signing.")
-                logger.warn("Create android/key.properties to upload this build to Google Play.")
+                logger.warn("android/../secrets/key.properties is missing, falling back to debug signing.")
+                logger.warn("Create secrets/key.properties to sign release builds for Google Play.")
                 signingConfigs.getByName("debug")
             }
             // Enable ProGuard rules to prevent code shrinking issues

@@ -43,10 +43,18 @@ class AuthService {
 
       // Obtain the auth details from the request
       final GoogleSignInAuthentication googleAuth = googleUser.authentication;
+      final String? idToken = googleAuth.idToken;
+      if (idToken == null || idToken.isEmpty) {
+        debugPrint('Google sign-in: missing idToken (check SHA keys / server client id).');
+        throw FirebaseAuthException(
+          code: 'invalid-credential',
+          message: 'Google sign-in returned no ID token.',
+        );
+      }
 
       // Create a new credential (only idToken is available in google_sign_in 7.2.0)
       final OAuthCredential credential = GoogleAuthProvider.credential(
-        idToken: googleAuth.idToken,
+        idToken: idToken,
       );
 
       // Once signed in, return the UserCredential
@@ -61,6 +69,15 @@ class AuthService {
       }
 
       return userCredential;
+    } on GoogleSignInException catch (e) {
+      // Do not swallow as null: Play/Google often surface config issues as
+      // "canceled"; the UI must show a friendly message instead of failing silently.
+      if (e.code == GoogleSignInExceptionCode.canceled) {
+        debugPrint('Google sign-in canceled: ${e.description ?? e.code}');
+      } else {
+        debugPrint('Google sign-in exception: ${e.code} ${e.description ?? ''}');
+      }
+      rethrow;
     } catch (e) {
       debugPrint('Error signing in with Google: $e');
       rethrow;

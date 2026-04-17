@@ -1,0 +1,30 @@
+# frozen_string_literal: true
+
+default_platform(:ios)
+
+platform :ios do
+  desc "Upload the Flutter-built IPA to TestFlight using App Store Connect API key JSON in secrets/"
+  lane :ios_beta do
+    repo_root = Dir.pwd
+    raw = ENV["APP_STORE_CONNECT_API_KEY_PATH"].to_s.strip
+    asc_path = if raw.empty?
+      File.join(repo_root, "secrets", "app-store-connect-api-key.json")
+    else
+      File.expand_path(raw, repo_root)
+    end
+    UI.user_error!("Missing #{asc_path}. Set APP_STORE_CONNECT_API_KEY_PATH or add secrets/app-store-connect-api-key.json.") unless File.exist?(asc_path)
+
+    ipa_pattern = File.join(repo_root, "build", "ios", "ipa", "*.ipa")
+    ipas = Dir.glob(ipa_pattern)
+    UI.user_error!("No IPA at #{ipa_pattern}. Run: flutter build ipa --release") if ipas.empty?
+
+    ipa_path = ipas.max_by { |path| File.mtime(path) }
+
+    upload_to_testflight(
+      api_key_path: asc_path,
+      ipa: ipa_path,
+      skip_submission: true,
+      skip_waiting_for_build_processing: true
+    )
+  end
+end

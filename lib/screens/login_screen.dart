@@ -1,4 +1,7 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import '../services/auth_service.dart';
 import '../services/preferences_service.dart';
 import '../services/analytics_service.dart';
@@ -21,6 +24,97 @@ class _LoginScreenState extends State<LoginScreen> {
   final AuthService _authService = AuthService();
   bool _isLoading = false;
 
+  String _classifyAuthError(Object error) {
+    if (error is FirebaseAuthException) {
+      switch (error.code) {
+        case 'network-request-failed':
+          return 'network_error';
+        case 'too-many-requests':
+          return 'rate_limited';
+        case 'invalid-credential':
+        case 'account-exists-with-different-credential':
+          return 'credential_error';
+        case 'user-disabled':
+          return 'user_disabled';
+        default:
+          break;
+      }
+    }
+
+    if (error is GoogleSignInException) {
+      if (error.code == GoogleSignInExceptionCode.canceled) {
+        return 'user_cancelled';
+      }
+      return 'unknown_error';
+    }
+
+    if (error is PlatformException) {
+      final code = error.code.toLowerCase();
+      if (code == 'sign_in_canceled' ||
+          code == 'user_canceled' ||
+          code == 'canceled' ||
+          code == 'cancelled') {
+        return 'user_cancelled';
+      }
+      if (code.contains('network') || code == 'io_exception') {
+        return 'network_error';
+      }
+    }
+
+    final normalized = error.toString().toLowerCase();
+    if (normalized.contains('network') ||
+        normalized.contains('socket') ||
+        normalized.contains('timeout')) {
+      return 'network_error';
+    }
+    return 'unknown_error';
+  }
+
+  String _friendlyAuthErrorMessage(Object error) {
+    final locale = Localizations.localeOf(context).languageCode;
+    final category = _classifyAuthError(error);
+    final isFrench = locale == 'fr';
+
+    switch (category) {
+      case 'user_cancelled':
+        return isFrench
+            ? "Connexion annulee. Vous pouvez reessayer quand vous voulez."
+            : "Sign-in was canceled. You can try again anytime.";
+      case 'network_error':
+        return isFrench
+            ? "Impossible de se connecter. Verifiez votre connexion et reessayez."
+            : "Couldn't connect right now. Check your connection and try again.";
+      case 'rate_limited':
+        return isFrench
+            ? "Trop de tentatives. Merci de patienter un instant avant de reessayer."
+            : "Too many attempts. Please wait a moment and try again.";
+      case 'credential_error':
+        return isFrench
+            ? "Cette methode de connexion est indisponible pour le moment."
+            : "This sign-in method is unavailable right now.";
+      case 'user_disabled':
+        return isFrench
+            ? "Ce compte n'est plus disponible. Contactez le support si besoin."
+            : "This account is no longer available. Contact support if you need help.";
+      case 'unknown_error':
+      default:
+        return isFrench
+            ? "La connexion a echoue. Merci de reessayer."
+            : "Sign-in failed. Please try again.";
+    }
+  }
+
+  Future<void> _showAuthSnackBar(String message) async {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: Theme.of(context).colorScheme.error,
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
   Future<void> _handleGoogleSignIn() async {
     // Track login attempt
     await AnalyticsService.instance.logEvent(
@@ -34,63 +128,62 @@ class _LoginScreenState extends State<LoginScreen> {
 
     try {
       final userCredential = await _authService.signInWithGoogle();
-      
-      if (userCredential != null && userCredential.user != null) {
-        final user = userCredential.user!;
-        if (user.displayName != null) {
-          await PreferencesService.setUserName(user.displayName!);
-        }
-        await PreferencesService.setOnboardingComplete(true);
-        
-        // Track successful login
-        await AnalyticsService.instance.logEvent(
-          name: AnalyticsEvents.loginSuccess,
-          parameters: {AnalyticsParams.provider: 'google'},
-        );
-        
-        // Check if category is selected
-        // We check local prefs first, then Firestore if needed (but for now let's rely on local or assume new login needs check)
-        // Actually, if we just logged in, we might not have the category locally.
-        // Let's check Firestore via DatabaseService
-        final DatabaseService db = DatabaseService();
-        final category = await db.getUserCategory(user.uid);
-        
-        if (category != null) {
-          await PreferencesService.setAppCategory(category);
-        }
 
+      if (userCredential == null || userCredential.user == null) {
+        await AnalyticsService.instance.logEvent(
+          name: AnalyticsEvents.loginFailure,
+          parameters: {
+            AnalyticsParams.provider: 'google',
+            AnalyticsParams.errorCode: 'incomplete_sign_in',
+          },
+        );
         if (mounted) {
-          // If category is found, go to Home via onLoginSuccess callback (which usually reloads main)
-          // If not found, we should probably navigate to Onboarding manually or let main handle it?
-          // The current onLoginSuccess callback in main just sets _isOnboardingComplete = true.
-          // We need to change main.dart to handle the routing.
-          // But here, we can just call the callback and let main decide?
-          // Or we can modify the callback to accept a "needsOnboarding" flag?
-          
-          // Let's modify the callback signature or just handle it in main.
-          // For now, let's call the callback. Main will rebuild.
-          // We need to update Main to check for category.
-          widget.onLoginSuccess();
+          final isFr = Localizations.localeOf(context).languageCode == 'fr';
+          await _showAuthSnackBar(
+            isFr
+                ? "La connexion n'a pas abouti. Merci de reessayer."
+                : "Sign-in did not complete. Please try again.",
+          );
         }
+        return;
+      }
+
+      final user = userCredential.user!;
+      if (user.displayName != null) {
+        await PreferencesService.setUserName(user.displayName!);
+      }
+      await PreferencesService.setOnboardingComplete(true);
+
+      // Track successful login
+      await AnalyticsService.instance.logEvent(
+        name: AnalyticsEvents.loginSuccess,
+        parameters: {AnalyticsParams.provider: 'google'},
+      );
+
+      final DatabaseService db = DatabaseService();
+      final category = await db.getUserCategory(user.uid);
+
+      if (category != null) {
+        await PreferencesService.setAppCategory(category);
+      }
+
+      if (mounted) {
+        widget.onLoginSuccess();
       }
     } catch (e) {
+      final errorCategory = _classifyAuthError(e);
+
       // Track login failure
       await AnalyticsService.instance.logEvent(
         name: AnalyticsEvents.loginFailure,
         parameters: {
           AnalyticsParams.provider: 'google',
-          AnalyticsParams.errorCode: e.toString(),
+          AnalyticsParams.errorCode: errorCategory,
         },
       );
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(AppLocalizations.of(context)!.loginError(e.toString())),
-            backgroundColor: Theme.of(context).colorScheme.error,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+        await _showAuthSnackBar(_friendlyAuthErrorMessage(e));
       }
     } finally {
       if (mounted) {
@@ -114,50 +207,61 @@ class _LoginScreenState extends State<LoginScreen> {
 
     try {
       final userCredential = await _authService.signInWithApple();
-      
-      if (userCredential != null && userCredential.user != null) {
-        final user = userCredential.user!;
-        if (user.displayName != null) {
-          await PreferencesService.setUserName(user.displayName!);
-        }
-        await PreferencesService.setOnboardingComplete(true);
-        
-        // Track successful login
-        await AnalyticsService.instance.logEvent(
-          name: AnalyticsEvents.loginSuccess,
-          parameters: {AnalyticsParams.provider: 'apple'},
-        );
-        
-        // Check if category is selected
-        final DatabaseService db = DatabaseService();
-        final category = await db.getUserCategory(user.uid);
-        
-        if (category != null) {
-          await PreferencesService.setAppCategory(category);
-        }
 
+      if (userCredential == null || userCredential.user == null) {
+        await AnalyticsService.instance.logEvent(
+          name: AnalyticsEvents.loginFailure,
+          parameters: {
+            AnalyticsParams.provider: 'apple',
+            AnalyticsParams.errorCode: 'incomplete_sign_in',
+          },
+        );
         if (mounted) {
-          widget.onLoginSuccess();
+          final isFr = Localizations.localeOf(context).languageCode == 'fr';
+          await _showAuthSnackBar(
+            isFr
+                ? "La connexion n'a pas abouti. Merci de reessayer."
+                : "Sign-in did not complete. Please try again.",
+          );
         }
+        return;
+      }
+
+      final user = userCredential.user!;
+      if (user.displayName != null) {
+        await PreferencesService.setUserName(user.displayName!);
+      }
+      await PreferencesService.setOnboardingComplete(true);
+
+      await AnalyticsService.instance.logEvent(
+        name: AnalyticsEvents.loginSuccess,
+        parameters: {AnalyticsParams.provider: 'apple'},
+      );
+
+      final DatabaseService db = DatabaseService();
+      final category = await db.getUserCategory(user.uid);
+
+      if (category != null) {
+        await PreferencesService.setAppCategory(category);
+      }
+
+      if (mounted) {
+        widget.onLoginSuccess();
       }
     } catch (e) {
+      final errorCategory = _classifyAuthError(e);
+
       // Track login failure
       await AnalyticsService.instance.logEvent(
         name: AnalyticsEvents.loginFailure,
         parameters: {
           AnalyticsParams.provider: 'apple',
-          AnalyticsParams.errorCode: e.toString(),
+          AnalyticsParams.errorCode: errorCategory,
         },
       );
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(AppLocalizations.of(context)!.loginError(e.toString())),
-            backgroundColor: Theme.of(context).colorScheme.error,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
+        await _showAuthSnackBar(_friendlyAuthErrorMessage(e));
       }
     } finally {
       if (mounted) {

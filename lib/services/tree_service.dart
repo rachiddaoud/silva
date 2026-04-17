@@ -216,6 +216,47 @@ class TreeController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Advances the tree by one day AND regenerates the branch skeleton to
+  /// match the new growth level (so new branches appear as the tree matures).
+  /// Existing leaves and flowers are re-attached to their original branches
+  /// when those branches still exist in the regenerated skeleton.
+  ///
+  /// This is the canonical "one calendar day passes" operation used by
+  /// TreeProgressionService.catchUp().
+  void advanceOneDay({bool notify = true}) {
+    if (_tree == null) return;
+
+    _tree = TreeLogic.growOneDay(_tree!);
+    final currentLeaves = _tree!.getAllLeaves();
+    final currentFlowers = _tree!.getAllFlowers();
+
+    var regenerated = TreeGenerator.generateTree(
+      growthLevel: _tree!.getGrowthLevel(),
+      treeSize: _tree!.treeSize,
+      parameters: _parameters,
+      treeAge: _tree!.age,
+    );
+
+    if (currentLeaves.isNotEmpty) {
+      regenerated = _reapplyLeaves(regenerated, currentLeaves);
+    }
+    if (currentFlowers.isNotEmpty) {
+      regenerated = _reapplyFlowers(regenerated, currentFlowers);
+    }
+
+    _tree = regenerated;
+    if (notify) notifyListeners();
+  }
+
+  /// Starts the decay process on up to [count] random alive leaves.
+  /// Used on missed days; subsequent advanceOneDay() calls will progress
+  /// them through the dead1 -> dead2 -> dead3 states and eventually drop them.
+  void startDecay(int count, {bool notify = true}) {
+    if (_tree == null || count <= 0) return;
+    _tree = TreeLogic.decayNLeaves(_tree!, count);
+    if (notify) notifyListeners();
+  }
+
   /// 2. ADD LEAF: Adds a leaf to a specific branch or a random one
   bool addLeaf({String? branchId, double? t, int? side, bool notify = true}) {
     if (_tree == null) return false;

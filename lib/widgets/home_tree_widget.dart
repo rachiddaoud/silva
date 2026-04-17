@@ -8,6 +8,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:silva/services/database_service.dart';
 import 'package:silva/models/tree/tree_parameters.dart';
 import 'package:silva/services/preferences_service.dart';
+import 'package:silva/services/tree_progression_service.dart';
 import 'package:silva/services/tree_service.dart';
 import 'package:silva/widgets/procedural_tree_widget.dart';
 import 'package:silva/models/tree_resources.dart';
@@ -15,7 +16,6 @@ import 'package:silva/widgets/sparkle_animation.dart';
 import 'package:silva/models/tree/tree_state.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../services/home_widget_service.dart';
 
 class HomeTreeWidget extends StatefulWidget {
@@ -30,9 +30,10 @@ class HomeTreeWidget extends StatefulWidget {
   State<HomeTreeWidget> createState() => _HomeTreeWidgetState();
 }
 
-class _HomeTreeWidgetState extends State<HomeTreeWidget> {
+class _HomeTreeWidgetState extends State<HomeTreeWidget> with WidgetsBindingObserver {
   late TreeParameters _treeParameters;
   final TreeController _treeController = TreeController();
+  late final TreeProgressionService _progression;
   TreeResources _resources = TreeResources.initial();
   // Removed global timer: _resourceUpdateTimer
   final List<SparkleData> _sparkles = [];
@@ -46,28 +47,101 @@ class _HomeTreeWidgetState extends State<HomeTreeWidget> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _treeParameters = const TreeParameters(seed: 12345);
-    _loadTree();
-    _loadResources();
+    _progression = TreeProgressionService(treeController: _treeController);
+    _bootstrap();
+  }
+
+  /// Boot sequence: load tree, then run catch-up so any missed days are
+  /// simulated (tree grows, streak adjusts, leaves decay), then refresh UI.
+  Future<void> _bootstrap() async {
+    await _loadTreeAsync();
+    final result = await _progression.catchUp();
+    await _loadResources();
+    if (!mounted) return;
+    setState(() {});
+
+    // Surface a quick summary when the user returns after missed days so
+    // they understand why leaves fell / streak reset / pool changed.
+    if (result.daysProcessed > 0) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final parts = <String>[
+          '${result.daysProcessed}d grown',
+          if (result.visitedDays > 0) '+${result.leavesAwarded}🍃',
+          if (result.flowersAwarded > 0) '+${result.flowersAwarded}🌸',
+          if (result.missedDays > 0) '${result.missedDays} missed',
+        ];
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(parts.join(' · ')),
+            duration: const Duration(seconds: 3),
+          ),
+        );
+      });
+    }
   }
 
   @override
   void dispose() {
-    // No timer to cancel
+    WidgetsBinding.instance.removeObserver(this);
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    super.didChangeAppLifecycleState(state);
+    if (state == AppLifecycleState.resumed) {
+      // Re-run catch-up: if the calendar day changed while the app was
+      // backgrounded, missed days will be simulated and today's live
+      // awards re-applied.
+      _bootstrap();
+    }
   }
 
   @override
   void didUpdateWidget(HomeTreeWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // Reload resources and tree state when widget updates (e.g., when victory count changes)
-    // This ensures the leaf counter and tree state are updated when a victory is checked or deleted
+    // When victory count changes (user toggled a victory), recompute today's
+    // live awards idempotently. Catch-up has already run; only today changes.
     if (oldWidget.victoryCount != widget.victoryCount) {
-      _loadResources();
-      // Also reload tree state in case leaves were removed
-      _loadTree();
-      // Check if daily progress triggers streak/growth
-      _checkDailyProgress();
+      _applyTodayProgressAndRefresh();
+    }
+  }
+
+  Future<void> _applyTodayProgressAndRefresh() async {
+    final previousStreak = _resources.streak;
+    await _progression.applyTodayProgress();
+    await _loadResources();
+    if (!mounted) return;
+
+    // Detect newly-crossed milestones and surface the same UX the old
+    // _checkDailyProgress() did (snackbar + special-flower dialog).
+    final newStreak = _resources.streak;
+    if (newStreak > previousStreak) {
+      final screenWidth = MediaQuery.of(context).size.width;
+      final trunkBaseY = 250.0 * 0.75;
+      _addSparkle(Offset(screenWidth / 2, trunkBaseY), Colors.green);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(AppLocalizations.of(context)!.wateredStreakFlower(newStreak))),
+      );
+
+      if (newStreak == 7 || newStreak == 30) {
+        showDialog(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('🎉'),
+            content: Text(AppLocalizations.of(context)!.specialFlowerUnlocked),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: Text(AppLocalizations.of(context)!.close),
+              ),
+            ],
+          ),
+        );
+      }
     }
   }
 
@@ -78,13 +152,13 @@ class _HomeTreeWidgetState extends State<HomeTreeWidget> {
 
   /// Public method to refresh tree state (can be called from parent)
   void refreshTree() {
-    _loadTree();
+    _bootstrap();
   }
 
-  void _loadTree() async {
+  Future<void> _loadTreeAsync() async {
     // 1. Try local storage first (fastest)
     var savedTree = await PreferencesService.getTreeState();
-    
+
     // 2. If no local tree, try Firebase (sync)
     if (savedTree == null) {
       final user = FirebaseAuth.instance.currentUser;
@@ -110,29 +184,26 @@ class _HomeTreeWidgetState extends State<HomeTreeWidget> {
         resetAge: true,
       );
     }
-    
+
     if (mounted) {
-      setState(() {});
-      // Update widget after first frame
+      // Update widget snapshot after first frame
       WidgetsBinding.instance.addPostFrameCallback((_) {
         HomeWidgetService.updateTreeFromKey(_shareableTreeKey);
       });
     }
   }
 
-  void _loadResources() async {
+  Future<void> _loadResources() async {
     final resources = await PreferencesService.getTreeResources();
     debugPrint('📖 LOADED RESOURCES: $resources');
-    if (mounted) {
-      // Use addPostFrameCallback to avoid setState during build
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          setState(() {
-            _resources = resources;
-          });
-        }
-      });
-    }
+    if (!mounted) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        setState(() {
+          _resources = resources;
+        });
+      }
+    });
   }
 
   void _saveTree() async {
@@ -249,103 +320,9 @@ class _HomeTreeWidgetState extends State<HomeTreeWidget> {
     });
   }
 
-  /// Automatically check and update streak when user has 1+ victory today
-  void _checkDailyProgress() {
-    if (widget.victoryCount < 1) return; // Need at least 1 victory
-    
-    final now = DateTime.now();
-    final lastUpdate = _resources.lastStreakUpdate;
-    
-    // Check if already updated today
-    if (lastUpdate != null) {
-      final wasToday = lastUpdate.year == now.year &&
-                       lastUpdate.month == now.month &&
-                       lastUpdate.day == now.day;
-      if (wasToday) return; // Already processed today
-    }
-    
-    debugPrint('🌱 AUTO GROWTH: Checking daily progress...');
-    debugPrint('🌱 AUTO GROWTH: Victory count = ${widget.victoryCount}');
-    
-    _handleAction(() async {
-      // Grow tree by one day
-      _treeController.grow();
-      debugPrint('✅ Tree grew by one day');
-      
-      // Update Streak Logic
-      int newStreak = _resources.streak;
-      bool resetClaimedFlowers = false;
-      
-      if (lastUpdate == null) {
-        // First time ever
-        newStreak = 1;
-        debugPrint('🔍 STREAK: First time, setting streak to 1');
-      } else {
-        final yesterday = now.subtract(const Duration(days: 1));
-        final wasYesterday = lastUpdate.year == yesterday.year && 
-                             lastUpdate.month == yesterday.month && 
-                             lastUpdate.day == yesterday.day;
-        
-        if (wasYesterday) {
-          // Consecutive day
-          newStreak++;
-          debugPrint('🔍 STREAK: Consecutive day, now at $newStreak');
-        } else {
-          // Missed a day or more
-          newStreak = 1;
-          resetClaimedFlowers = true;
-          debugPrint('🔍 STREAK: Missed day(s), resetting to 1');
-        }
-      }
-      
-      // Award flower for daily streak
-      final newFlowerCount = _resources.flowerCount + 1;
-      
-      if (mounted) {
-        // Show growth feedback
-        final screenWidth = MediaQuery.of(context).size.width;
-        final treeSize = 250.0;
-        final trunkBaseY = treeSize * 0.75;
-        _addSparkle(Offset(screenWidth / 2, trunkBaseY), Colors.green);
-        
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(AppLocalizations.of(context)!.wateredStreakFlower(newStreak))),
-        );
-      }
-      
-      setState(() {
-        _resources = _resources.copyWith(
-          lastStreakUpdate: now,
-          streak: newStreak,
-          flowerCount: newFlowerCount,
-          // Only reset milestones when streak is lost
-          lastClaimed7DayMilestone: resetClaimedFlowers ? 0 : null,
-          lastClaimed30DayMilestone: resetClaimedFlowers ? 0 : null,
-        );
-      });
-      
-      // Check for special flower unlock (7 or 30 day milestone)
-      if (newStreak == 7 || newStreak == 30) {
-        if (mounted) {
-          showDialog(
-            context: context,
-            builder: (context) => AlertDialog(
-              title: const Text('🎉'),
-              content: Text(AppLocalizations.of(context)!.specialFlowerUnlocked),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.pop(context),
-                  child: Text(AppLocalizations.of(context)!.close),
-                ),
-              ],
-            ),
-          );
-        }
-      }
-      
-      debugPrint('🌱 AUTO GROWTH: Complete. Streak = $newStreak');
-    });
-  }
+  // Note: Daily progress (tree growth, streak, flower awards, leaf decay) is
+  // now driven by TreeProgressionService. See _bootstrap() for catch-up of
+  // missed days and _applyTodayProgressAndRefresh() for today's live awards.
 
   void _handleFlowerButton() {
     debugPrint('🌸 Flower button clicked');
@@ -1352,6 +1329,8 @@ class CooldownButton extends StatelessWidget {
       buttonContent = GestureDetector(
         onTap: () {
           debugPrint('🚫 CooldownButton tapped but disabled: $label');
+          // Skip short-wait toasts; the visual cooldown already communicates this.
+          if (remainingCooldown.inMilliseconds <= 1200) return;
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(disabledMessage!),

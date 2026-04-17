@@ -13,6 +13,14 @@ class TreeResources {
   final int lastClaimed7DayMilestone; // Last 7-day milestone where flower was claimed (0, 7, 14, 21...)
   final int lastClaimed30DayMilestone; // Last 30-day milestone where flower was claimed (0, 30, 60...)
 
+  // --- Live-award tracking for today (used by TreeProgressionService) ---
+  // These fields make today's progression idempotent: we can re-apply it
+  // each time the user checks a victory without double-counting.
+  final DateTime? liveAwardsDate;     // Calendar day the live-* fields apply to
+  final int liveLeavesAwarded;        // Leaves added to leafCount from today's victories
+  final bool liveStreakApplied;       // Did today already bump streak + grant daily flower?
+  final bool liveBonusFlowerGranted;  // Did today already grant the 5-day streak bonus flower?
+
   const TreeResources({
     this.leafCount = 0,
     this.flowerCount = 0,
@@ -24,6 +32,10 @@ class TreeResources {
     this.lastStreakUpdate,
     this.lastClaimed7DayMilestone = 0,
     this.lastClaimed30DayMilestone = 0,
+    this.liveAwardsDate,
+    this.liveLeavesAwarded = 0,
+    this.liveStreakApplied = false,
+    this.liveBonusFlowerGranted = false,
   });
 
   /// Check if 7-day special flower is available to claim
@@ -61,6 +73,11 @@ class TreeResources {
     DateTime? lastStreakUpdate,
     int? lastClaimed7DayMilestone,
     int? lastClaimed30DayMilestone,
+    DateTime? liveAwardsDate,
+    bool clearLiveAwardsDate = false,
+    int? liveLeavesAwarded,
+    bool? liveStreakApplied,
+    bool? liveBonusFlowerGranted,
     // Backwards compatibility - convert bool to milestone if passed
     bool? hasClaimed7DayFlower,
     bool? hasClaimed30DayFlower,
@@ -93,6 +110,10 @@ class TreeResources {
       lastStreakUpdate: lastStreakUpdate ?? this.lastStreakUpdate,
       lastClaimed7DayMilestone: new7DayMilestone,
       lastClaimed30DayMilestone: new30DayMilestone,
+      liveAwardsDate: clearLiveAwardsDate ? null : (liveAwardsDate ?? this.liveAwardsDate),
+      liveLeavesAwarded: liveLeavesAwarded ?? this.liveLeavesAwarded,
+      liveStreakApplied: liveStreakApplied ?? this.liveStreakApplied,
+      liveBonusFlowerGranted: liveBonusFlowerGranted ?? this.liveBonusFlowerGranted,
     );
   }
 
@@ -176,6 +197,10 @@ class TreeResources {
       'lastStreakUpdate': lastStreakUpdate?.toIso8601String(),
       'lastClaimed7DayMilestone': lastClaimed7DayMilestone,
       'lastClaimed30DayMilestone': lastClaimed30DayMilestone,
+      'liveAwardsDate': liveAwardsDate?.toIso8601String(),
+      'liveLeavesAwarded': liveLeavesAwarded,
+      'liveStreakApplied': liveStreakApplied,
+      'liveBonusFlowerGranted': liveBonusFlowerGranted,
     };
   }
 
@@ -218,6 +243,12 @@ class TreeResources {
           : null,
       lastClaimed7DayMilestone: milestone7,
       lastClaimed30DayMilestone: milestone30,
+      liveAwardsDate: json['liveAwardsDate'] != null
+          ? DateTime.parse(json['liveAwardsDate'] as String)
+          : null,
+      liveLeavesAwarded: json['liveLeavesAwarded'] as int? ?? 0,
+      liveStreakApplied: json['liveStreakApplied'] as bool? ?? false,
+      liveBonusFlowerGranted: json['liveBonusFlowerGranted'] as bool? ?? false,
     );
   }
 

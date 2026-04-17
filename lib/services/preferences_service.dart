@@ -106,6 +106,14 @@ class PreferencesService {
     await prefs.setString(_historyKey, jsonEncode(jsonList));
   }
 
+  /// Bulk-save the entire history list in one operation. Used by the
+  /// progression catch-up to backfill missed-day entries efficiently.
+  static Future<void> saveHistoryList(List<DayEntry> entries) async {
+    final prefs = await SharedPreferences.getInstance();
+    final jsonList = entries.map((e) => e.toJson()).toList();
+    await prefs.setString(_historyKey, jsonEncode(jsonList));
+  }
+
   // Initialiser les données mock d'une semaine (seulement si l'historique est vide)
   static Future<void> initializeMockData() async {
     final history = await getHistory();

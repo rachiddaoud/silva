@@ -400,7 +400,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       // Already accomplished, don't allow unchecking
       return;
     }
-    
+
     // Use immutable pattern - create new list with updated victory
     setState(() {
       final updatedVictory = _victories[index].copyWith(
@@ -410,7 +410,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       _victories = List<VictoryCard>.from(_victories);
       _victories[index] = updatedVictory;
     });
-    
+
     // Track activity completion
     await AnalyticsService.instance.logEvent(
       name: AnalyticsEvents.activityCompleted,
@@ -419,48 +419,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         AnalyticsParams.victoryCount: _victories.where((v) => v.isAccomplished).length,
       },
     );
-    
-    // Update leaf counter based on tree age and total victories
-    final resources = await PreferencesService.getTreeResources();
-    final treeState = await PreferencesService.getTreeState();
-    final treeAge = treeState?.age ?? 0;
-    
-    // Calculate total victories accomplished today
-    final totalVictories = _victories.where((v) => v.isAccomplished).length;
-    
-    // Calculate how many leaves should be earned based on age
-    int leavesToEarn = 0;
-    if (treeAge < 7) {
-      // 1 leaf per 3 victories
-      leavesToEarn = totalVictories ~/ 3;
-    } else if (treeAge < 15) {
-      // 1 leaf per 2 victories
-      leavesToEarn = totalVictories ~/ 2;
-    } else {
-      // 1 leaf per victory
-      leavesToEarn = totalVictories;
-    }
-    
-    // Only update if the leaf count should change
-    if (leavesToEarn != resources.leafCount) {
-      await PreferencesService.saveTreeResources(
-        resources.copyWith(leafCount: leavesToEarn),
-      );
-    }
-    
-    // Refresh the tree widget to show updated leaf count
-    // The widget will reload resources in didUpdateWidget when victoryCount changes
-    // But we also trigger a refresh here to ensure immediate update
-    if (mounted) {
-      setState(() {
-        // This will trigger a rebuild and didUpdateWidget will reload resources
-      });
-    }
-    
+
     // Sauvegarder les victoires localement (sync Firebase seulement en fin de journée)
     await PreferencesService.saveTodayVictories(_victories);
-    
-    // Update today's entry in history so History view shows the updated victories
+
+    // Update today's entry in history so History view reflects the victories
+    // AND so TreeProgressionService.applyTodayProgress() can read them.
     final now = DateTime.now();
     final history = await PreferencesService.getHistory();
     final todayEntryIndex = history.indexWhere((e) =>
@@ -468,12 +432,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       e.date.month == now.month &&
       e.date.day == now.day
     );
-    
-    // Get only accomplished victories for the history entry
+
     final accomplishedVictories = _victories.where((v) => v.isAccomplished).toList();
-    
+
     if (todayEntryIndex >= 0) {
-      // Update existing today entry with new victories (preserve emotion/comment)
       final existingEntry = history[todayEntryIndex];
       final updatedEntry = DayEntry(
         date: existingEntry.date,
@@ -483,7 +445,6 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       );
       await PreferencesService.saveDayEntry(updatedEntry);
     } else if (accomplishedVictories.isNotEmpty) {
-      // Create new today entry with victories (no emotion yet)
       final newEntry = DayEntry(
         date: now,
         emotion: null,
@@ -491,6 +452,14 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         victoryCards: accomplishedVictories,
       );
       await PreferencesService.saveDayEntry(newEntry);
+    }
+
+    // The HomeTreeWidget observes victoryCount changes via didUpdateWidget
+    // and calls TreeProgressionService.applyTodayProgress() itself, which
+    // awards leaves / streak / flower tokens idempotently based on today's
+    // DayEntry we just saved above.
+    if (mounted) {
+      setState(() {});
     }
 
     // Reprogrammer les rappels si nécessaire

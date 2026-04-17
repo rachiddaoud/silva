@@ -325,4 +325,73 @@ class TreeLogic {
   static bool canAddLeaf(BranchState branch) {
     return branch.leaves.length < getLeafCapacity(branch);
   }
+
+  /// Starts the decay process on [count] random alive leaves picked from
+  /// the entire tree. Leaves already dying or dead are untouched. The
+  /// subsequent [growOneDay] calls will progress them through dead1/2/3
+  /// and eventually drop them.
+  ///
+  /// [rng] can be provided for deterministic tests.
+  static TreeState decayNLeaves(TreeState tree, int count, {math.Random? rng}) {
+    if (count <= 0) return tree;
+
+    final alive = <_LeafRef>[];
+    _collectAliveLeaves(tree.trunk, alive);
+    if (alive.isEmpty) return tree;
+
+    final random = rng ?? math.Random();
+    alive.shuffle(random);
+    final toKill = alive.take(count).map((r) => r.leaf.id).toSet();
+    if (toKill.isEmpty) return tree;
+
+    final newTrunk = _markLeavesDying(tree.trunk, toKill);
+    return tree.copyWith(trunk: newTrunk);
+  }
+
+  static void _collectAliveLeaves(BranchState branch, List<_LeafRef> out) {
+    for (final leaf in branch.leaves) {
+      if (leaf.healthState == LeafHealthState.alive) {
+        out.add(_LeafRef(branch.id, leaf));
+      }
+    }
+    for (final child in branch.children) {
+      _collectAliveLeaves(child, out);
+    }
+  }
+
+  static BranchState _markLeavesDying(BranchState branch, Set<String> ids) {
+    List<LeafState>? newLeaves;
+    for (var i = 0; i < branch.leaves.length; i++) {
+      final leaf = branch.leaves[i];
+      if (ids.contains(leaf.id) && leaf.healthState == LeafHealthState.alive) {
+        newLeaves ??= List<LeafState>.from(branch.leaves);
+        newLeaves[i] = leaf.copyWith(
+          healthState: LeafHealthState.dead1,
+          deathAge: 0,
+        );
+      }
+    }
+
+    List<BranchState>? newChildren;
+    for (var i = 0; i < branch.children.length; i++) {
+      final child = branch.children[i];
+      final updatedChild = _markLeavesDying(child, ids);
+      if (!identical(updatedChild, child)) {
+        newChildren ??= List<BranchState>.from(branch.children);
+        newChildren[i] = updatedChild;
+      }
+    }
+
+    if (newLeaves == null && newChildren == null) return branch;
+    return branch.copyWith(
+      leaves: newLeaves ?? branch.leaves,
+      children: newChildren ?? branch.children,
+    );
+  }
+}
+
+class _LeafRef {
+  final String branchId;
+  final LeafState leaf;
+  _LeafRef(this.branchId, this.leaf);
 }

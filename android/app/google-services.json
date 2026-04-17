@@ -22,6 +22,14 @@
           }
         },
         {
+          "client_id": "174370766580-ae029i7433h7lepm8ss6pto5httn1kh5.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.rachid.silva",
+            "certificate_hash": "a5d56a5507951e035cbeac340dcaac47f6853548"
+          }
+        },
+        {
           "client_id": "174370766580-vg8jlog5fshvb93fhjj0qn2dk6n23t4c.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {

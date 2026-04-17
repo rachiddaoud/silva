@@ -46,3 +46,6 @@ app.*.map.json
 
 
 /videos
+
+android/key.properties
+android/upload-keystore-play.jks

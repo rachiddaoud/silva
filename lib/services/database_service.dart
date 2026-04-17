@@ -7,6 +7,7 @@ import '../models/victory_card.dart';
 import '../models/victory_repository.dart';
 import '../models/tree/tree_state.dart';
 import '../models/app_category.dart';
+import '../models/tree_resources.dart';
 
 class DatabaseService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
@@ -29,6 +30,36 @@ class DatabaseService {
     } catch (e) {
       debugPrint('Error updating user category: $e');
       rethrow;
+    }
+  }
+
+  // Tree resources — a single document per user, merged into their user doc
+  // under the `treeResources` field. Persisting this to Firestore means the
+  // user keeps their leaves/flowers/streak across reinstalls and device
+  // swaps (local SharedPreferences alone would lose all progress).
+  Future<void> saveTreeResources(String uid, TreeResources resources) async {
+    try {
+      await _userDoc(uid).set(
+        {'treeResources': resources.toJson()},
+        SetOptions(merge: true),
+      );
+    } catch (e) {
+      debugPrint('Error saving tree resources: $e');
+    }
+  }
+
+  Future<TreeResources?> getTreeResources(String uid) async {
+    try {
+      final doc = await _userDoc(uid).get();
+      if (!doc.exists) return null;
+      final data = doc.data() as Map<String, dynamic>?;
+      if (data == null) return null;
+      final raw = data['treeResources'];
+      if (raw is! Map<String, dynamic>) return null;
+      return TreeResources.fromJson(raw);
+    } catch (e) {
+      debugPrint('Error loading tree resources: $e');
+      return null;
     }
   }
 
@@ -115,8 +146,14 @@ class DatabaseService {
     }
   }
 
-  // Create fake history for new users
+  /// Seeds the past week with randomized demo data for new users.
+  ///
+  /// This is strictly a development/QA aid: in production builds we do not want
+  /// to write synthetic entries into the user's own history, so the method is a
+  /// no-op unless `kDebugMode` is true.
   Future<void> createFakeHistory(String uid) async {
+    if (!kDebugMode) return;
+
     final now = DateTime.now();
     final defaultVictories = VictoryRepository.defaultVictories;
     final random = Random();
@@ -213,36 +250,39 @@ class DatabaseService {
     return "${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}";
   }
 
-  // Update victories for today - create or update entry
+  // Update victories for today. Runs inside a transaction to avoid racing
+  // with other writers (e.g. DayCompletionScreen setting emotion/comment).
   Future<void> updateTodayVictories(String uid, List<VictoryCard> victories) async {
     final now = DateTime.now();
     final docId = _dateToDocId(now);
     final docRef = _daysCollection(uid).doc(docId);
+    final accomplishedVictories =
+        victories.where((v) => v.isAccomplished).toList();
 
-    final doc = await docRef.get();
-    final accomplishedVictories = victories.where((v) => v.isAccomplished).toList();
-    
-    if (doc.exists) {
-      // Entry exists - update it while preserving emotion and comment
-      final existingEntry = DayEntry.fromJson(doc.data() as Map<String, dynamic>);
-      final updatedEntry = DayEntry(
-        date: now,
-        emotion: existingEntry.emotion, // Preserve existing emotion
-        comment: existingEntry.comment, // Preserve existing comment
-        victoryCards: accomplishedVictories,
-      );
-      await docRef.set(updatedEntry.toJson());
-    } else {
-      // Entry doesn't exist - create new entry with victories but no emotion yet
-      final newEntry = DayEntry(
-        date: now,
-        emotion: null, // No emotion until day is completed
-        comment: null,
-        victoryCards: accomplishedVictories,
-      );
-      await docRef.set(newEntry.toJson());
-      debugPrint('📝 Created new today entry with ${accomplishedVictories.length} victories');
-    }
+    await _firestore.runTransaction((txn) async {
+      final snapshot = await txn.get(docRef);
+      if (snapshot.exists) {
+        final existing =
+            DayEntry.fromJson(snapshot.data() as Map<String, dynamic>);
+        final updated = DayEntry(
+          date: now,
+          emotion: existing.emotion,
+          comment: existing.comment,
+          victoryCards: accomplishedVictories,
+        );
+        txn.set(docRef, updated.toJson());
+      } else {
+        final created = DayEntry(
+          date: now,
+          emotion: null,
+          comment: null,
+          victoryCards: accomplishedVictories,
+        );
+        txn.set(docRef, created.toJson());
+        debugPrint(
+            '📝 Created new today entry with ${accomplishedVictories.length} victories');
+      }
+    });
   }
 
   // Check if today's entry exists

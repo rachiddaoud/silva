@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
 import '../../utils/chart_data_utils.dart';
-import '../../models/emotion.dart';
 
 class EmotionLineChart extends StatelessWidget {
   final Map<String, double?> emotionData;

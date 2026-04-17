@@ -33,14 +33,20 @@ class PreferencesService {
   static String _getCurrentQuoteIndexKey(String languageCode) => 'current_quote_index_$languageCode';
 
   // Migration Status
-  static Future<bool> isHistoryMigrated() async {
+  // Stored per-user so that signing in on a new device (or reinstalling the
+  // app with a different Firebase user) still triggers the Firestore → local
+  // history migration for that user.
+  static String _migrationKeyFor(String? uid) =>
+      uid == null ? _historyMigratedKey : '${_historyMigratedKey}_$uid';
+
+  static Future<bool> isHistoryMigrated({String? uid}) async {
     final prefs = await SharedPreferences.getInstance();
-    return prefs.getBool(_historyMigratedKey) ?? false;
+    return prefs.getBool(_migrationKeyFor(uid)) ?? false;
   }
 
-  static Future<void> setHistoryMigrated(bool migrated) async {
+  static Future<void> setHistoryMigrated(bool migrated, {String? uid}) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool(_historyMigratedKey, migrated);
+    await prefs.setBool(_migrationKeyFor(uid), migrated);
   }
 
   // Thème
@@ -308,6 +314,14 @@ class PreferencesService {
     await prefs.setString(_todayVictoriesKey, jsonEncode(jsonList));
   }
 
+  /// Clears any cached today-victories so the next read falls back to the
+  /// defaults for the user's current category. Used when the category changes
+  /// during onboarding.
+  static Future<void> clearTodayVictories() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_todayVictoriesKey);
+  }
+
   static Future<void> markVictoryAsAccomplished(int victoryId) async {
     final victories = await getTodayVictories();
     final index = victories.indexWhere((v) => v.id == victoryId);
@@ -402,6 +416,14 @@ class PreferencesService {
   }
 
   // Tree Resources
+  /// Whether any tree-resources payload has ever been persisted on this
+  /// device. Distinguishes "fresh install" from "user has legitimately zero
+  /// leaves/flowers" — used to decide whether to hydrate from the cloud.
+  static Future<bool> hasStoredTreeResources() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.containsKey(_treeResourcesKey);
+  }
+
   static Future<TreeResources> getTreeResources() async {
     final prefs = await SharedPreferences.getInstance();
     final resourcesJson = prefs.getString(_treeResourcesKey);

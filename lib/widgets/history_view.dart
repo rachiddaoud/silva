@@ -38,15 +38,15 @@ class _HistoryViewState extends State<HistoryView> {
 
     // Load from local storage first (instant, no network)
     var history = await PreferencesService.getHistory();
-    
-    // Check if we have already migrated old history from Firebase
-    final hasMigrated = await PreferencesService.isHistoryMigrated();
-    
-    // Only check Firebase if we haven't migrated yet
-    // This ensures we don't lose data when switching from DB to local storage
-    // AND we don't hit the DB unnecessarily after migration
+
+    final user = FirebaseAuth.instance.currentUser;
+
+    // Check if we have already migrated old history from Firebase (per-user).
+    final hasMigrated =
+        await PreferencesService.isHistoryMigrated(uid: user?.uid);
+
+    // Only check Firebase if we haven't migrated yet for this user.
     if (!hasMigrated) {
-      final user = FirebaseAuth.instance.currentUser;
       if (user != null) {
         try {
           debugPrint('📥 Doing one-time migration from Firebase...');
@@ -79,8 +79,8 @@ class _HistoryViewState extends State<HistoryView> {
             }
           }
           
-          // Mark migration as complete so we don't check again
-          await PreferencesService.setHistoryMigrated(true);
+          // Mark migration as complete so we don't check again (per-user).
+          await PreferencesService.setHistoryMigrated(true, uid: user.uid);
           debugPrint('🏁 History migration marked as complete');
           
         } catch (e) {
@@ -117,7 +117,7 @@ class _HistoryViewState extends State<HistoryView> {
             ),
             const SizedBox(height: 16),
             Text(
-              'Chargement de l\'historique...', // TODO: Localize this too if needed, but keeping simple for now
+              AppLocalizations.of(context)!.loadingHistory,
               style: TextStyle(
                 fontSize: 16,
                 color: theme.colorScheme.onSurface.withValues(alpha: 0.5),
@@ -367,19 +367,6 @@ class _HistoryViewState extends State<HistoryView> {
     }
   }
 
-  /// Reload history from local storage without showing loading indicator
-  Future<void> _reloadHistorySilently() async {
-    final history = await PreferencesService.getHistory();
-    
-    // Sort by date (most recent first)
-    history.sort((a, b) => b.date.compareTo(a.date));
-
-    if (mounted) {
-      setState(() {
-        _history = history;
-      });
-    }
-  }
 }
 
 // Widget pour une entrée de la timeline
@@ -743,8 +730,8 @@ class _VictoryTag extends StatelessWidget {
       key: ValueKey('victory_${victory.id}_${victory.timestamp?.millisecondsSinceEpoch}'),
       direction: DismissDirection.horizontal,
       confirmDismiss: (direction) async {
-        // Play haptic when swipe reveals delete action
         await HapticService().light();
+        if (!context.mounted) return false;
         return await _confirmDelete(context);
       },
       onDismissed: (direction) {

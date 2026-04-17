@@ -1,5 +1,4 @@
 import 'dart:ui';
-import 'package:flutter/foundation.dart';
 
 /// State of a leaf in the dying process
 enum LeafHealthState {

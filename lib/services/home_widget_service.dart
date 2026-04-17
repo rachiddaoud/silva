@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -75,6 +74,7 @@ class HomeWidgetService {
         return;
       }
       
+      // ignore: use_build_context_synchronously
       final renderObject = context.findRenderObject();
       if (renderObject == null || renderObject is! RenderRepaintBoundary) {
         debugPrint('❌ [HomeWidget] RenderRepaintBoundary not found');

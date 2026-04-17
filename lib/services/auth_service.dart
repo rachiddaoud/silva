@@ -11,6 +11,22 @@ import 'analytics_service.dart';
 class AuthService {
   final FirebaseAuth _auth = FirebaseAuth.instance;
 
+  static const String _googleServerClientId =
+      '174370766580-h345ostpe267pl0ambdkte3jji6c8btn.apps.googleusercontent.com';
+
+  static bool _googleSignInInitialized = false;
+
+  /// Initialize the GoogleSignIn singleton once per process. Safe to call more
+  /// than once: subsequent calls are no-ops. Should be invoked at app startup
+  /// so the sign-in button doesn't block on a cold init.
+  static Future<void> initializeGoogleSignIn() async {
+    if (_googleSignInInitialized) return;
+    await GoogleSignIn.instance.initialize(
+      serverClientId: _googleServerClientId,
+    );
+    _googleSignInInitialized = true;
+  }
+
   // Stream to listen to auth state changes
   Stream<User?> get authStateChanges => _auth.authStateChanges();
 
@@ -20,13 +36,10 @@ class AuthService {
   // Sign in with Google
   Future<UserCredential?> signInWithGoogle() async {
     try {
-      // Initialize GoogleSignIn instance with serverClientId
-      await GoogleSignIn.instance.initialize(
-        serverClientId: '174370766580-h345ostpe267pl0ambdkte3jji6c8btn.apps.googleusercontent.com',
-      );
-      
-      // Authenticate the user
-      final GoogleSignInAccount googleUser = await GoogleSignIn.instance.authenticate();
+      await initializeGoogleSignIn();
+
+      final GoogleSignInAccount googleUser =
+          await GoogleSignIn.instance.authenticate();
 
       // Obtain the auth details from the request
       final GoogleSignInAuthentication googleAuth = googleUser.authentication;

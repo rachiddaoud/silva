@@ -1,14 +1,18 @@
 import 'package:flutter/material.dart';
+import '../l10n/app_localizations.dart';
 
 enum AppCategory {
   futureMaman,
   nouvelleMaman,
   sereniteQuotidienne;
 
+  /// Default (French) display name. Prefer [localizedName] whenever a
+  /// BuildContext is available — this is only used as a fallback for logging
+  /// and analytics where no context exists.
   String get displayName {
     switch (this) {
       case AppCategory.futureMaman:
-        return 'Futur Maman';
+        return 'Future Maman';
       case AppCategory.nouvelleMaman:
         return 'Nouvelle Maman';
       case AppCategory.sereniteQuotidienne:
@@ -16,6 +20,7 @@ enum AppCategory {
     }
   }
 
+  /// Default (French) description. Use [localizedDescription] in the UI.
   String get description {
     switch (this) {
       case AppCategory.futureMaman:
@@ -24,6 +29,30 @@ enum AppCategory {
         return 'Un soutien quotidien pour les nouvelles mamans, axé sur la récupération, le repos et la reconnaissance des petites victoires après l\'accouchement.';
       case AppCategory.sereniteQuotidienne:
         return 'Un guide pour cultiver le calme et l\'équilibre au jour le jour, adapté à toute personne cherchant à améliorer son bien-être général.';
+    }
+  }
+
+  String localizedName(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    switch (this) {
+      case AppCategory.futureMaman:
+        return l10n.categoryFutureMamanName;
+      case AppCategory.nouvelleMaman:
+        return l10n.categoryNouvelleMamanName;
+      case AppCategory.sereniteQuotidienne:
+        return l10n.categorySereniteQuotidienneName;
+    }
+  }
+
+  String localizedDescription(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    switch (this) {
+      case AppCategory.futureMaman:
+        return l10n.categoryFutureMamanDescription;
+      case AppCategory.nouvelleMaman:
+        return l10n.categoryNouvelleMamanDescription;
+      case AppCategory.sereniteQuotidienne:
+        return l10n.categorySereniteQuotidienneDescription;
     }
   }
 

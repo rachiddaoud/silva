@@ -297,5 +297,21 @@
   "category": "Category",
   "selectCategory": "Select a category",
   "categoryChanged": "Category updated",
-  "categoryChangedMessage": "Today's victories have been updated according to your new category."
+  "categoryChangedMessage": "Today's victories have been updated according to your new category.",
+  "categoryFutureMamanName": "Mother-to-be",
+  "categoryNouvelleMamanName": "New Mother",
+  "categorySereniteQuotidienneName": "Everyday Serenity",
+  "categoryFutureMamanDescription": "A well-being and serenity journey designed specifically to support expecting mothers throughout their pregnancy.",
+  "categoryNouvelleMamanDescription": "Daily support for new mothers, focused on recovery, rest, and recognizing small wins after birth.",
+  "categorySereniteQuotidienneDescription": "A guide for cultivating day-to-day calm and balance, suited to anyone looking to improve their general well-being.",
+  "loadingHistory": "Loading history...",
+  "onboardingTitle": "Where are you in your serenity cycle?",
+  "onboardingSubtitle": "Choose the journey that fits you best.",
+  "onboardingContinue": "Get started",
+  "genericErrorWithMessage": "Error: {message}",
+  "@genericErrorWithMessage": {
+    "placeholders": {
+      "message": { "type": "String" }
+    }
+  }
 }

@@ -1,7 +1,10 @@
+import 'dart:async';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:silva/logic/tree_progression_config.dart';
 import 'package:silva/models/day_entry.dart';
 import 'package:silva/models/tree_resources.dart';
+import 'package:silva/services/database_service.dart';
 import 'package:silva/services/preferences_service.dart';
 import 'package:silva/services/tree_service.dart';
 
@@ -54,8 +57,38 @@ class CatchUpResult {
 /// "Visited" day = DayEntry with >= minVictoriesForVisit accomplished victories.
 class TreeProgressionService {
   final TreeController treeController;
+  final DatabaseService _db = DatabaseService();
 
   TreeProgressionService({required this.treeController});
+
+  /// One-shot hydrate on login: if the device has no local TreeResources yet
+  /// (fresh install / new device) but the signed-in user has a cloud copy,
+  /// restore their streak / leaves / flowers before any catch-up work runs.
+  static Future<void> hydrateFromCloudIfNeeded() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+    final hasLocal = await PreferencesService.hasStoredTreeResources();
+    if (hasLocal) return;
+    try {
+      final cloud = await DatabaseService().getTreeResources(user.uid);
+      if (cloud != null) {
+        await PreferencesService.saveTreeResources(cloud);
+        debugPrint('🌳 Restored TreeResources from cloud for ${user.uid}');
+      }
+    } catch (e) {
+      debugPrint('⚠️ Failed to hydrate TreeResources from cloud: $e');
+    }
+  }
+
+  /// Saves resources locally and, best-effort, mirrors them to Firestore so
+  /// they survive reinstalls and new devices. Cloud failures are swallowed —
+  /// local storage remains the source of truth during normal operation.
+  Future<void> _persistResources(TreeResources resources) async {
+    await PreferencesService.saveTreeResources(resources);
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return;
+    unawaited(_db.saveTreeResources(user.uid, resources));
+  }
 
   /// Processes every fully-past day since the last run and fills history gaps.
   Future<CatchUpResult> catchUp() async {
@@ -186,7 +219,7 @@ class TreeProgressionService {
 
     // Persist results of the catch-up pass.
     await PreferencesService.saveTreeState(treeController.tree!);
-    await PreferencesService.saveTreeResources(resources);
+    await _persistResources(resources);
     await PreferencesService.setLastTreeUpdateDate(yesterday);
     if (backfilled > 0) {
       historyCopy.sort((a, b) => b.date.compareTo(a.date));
@@ -248,7 +281,7 @@ class TreeProgressionService {
     if (!isVisited) {
       // No live awards yet. Persist only if we cleared stale live fields.
       if (!liveMatchesToday) {
-        await PreferencesService.saveTreeResources(resources);
+        await _persistResources(resources);
       }
       return;
     }
@@ -289,7 +322,7 @@ class TreeProgressionService {
       liveBonusFlowerGranted: bonusGranted,
     );
 
-    await PreferencesService.saveTreeResources(resources);
+    await _persistResources(resources);
   }
 
   // -------- helpers --------

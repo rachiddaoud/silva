@@ -38,7 +38,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _notificationsEnabled = true;
   bool _soundEnabled = true;
   bool _hapticEnabled = true;
-  double _soundVolume = 0.7;
   String? _userName;
   String? _photoURL;
   DateTime? _dateOfBirth;
@@ -61,7 +60,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final enabled = await PreferencesService.areNotificationsEnabled();
     final soundEnabled = await PreferencesService.getSoundEnabled();
     final hapticEnabled = await PreferencesService.getHapticEnabled();
-    final soundVolume = await PreferencesService.getSoundVolume();
     final user = FirebaseAuth.instance.currentUser;
     final name = user?.displayName ?? await PreferencesService.getUserName();
     final photoURL = user?.photoURL;
@@ -71,7 +69,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _notificationsEnabled = enabled;
       _soundEnabled = soundEnabled;
       _hapticEnabled = hapticEnabled;
-      _soundVolume = soundVolume;
       _userName = name;
       _photoURL = photoURL;
       _dateOfBirth = dob;
@@ -337,17 +334,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
               _currentCategory = category;
             });
             
-            if (mounted) {
-              Navigator.pop(context);
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(AppLocalizations.of(context)!.categoryChanged),
-                  backgroundColor: Theme.of(context).colorScheme.secondary,
-                  behavior: SnackBarBehavior.floating,
-                  duration: const Duration(seconds: 2),
-                ),
-              );
-            }
+            if (!context.mounted) return;
+            Navigator.pop(context);
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(AppLocalizations.of(context)!.categoryChanged),
+                backgroundColor: Theme.of(context).colorScheme.secondary,
+                behavior: SnackBarBehavior.floating,
+                duration: const Duration(seconds: 2),
+              ),
+            );
           },
         ),
       ),
@@ -678,7 +674,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 _buildSettingsTile(
                   icon: Icons.category_outlined,
                   title: AppLocalizations.of(context)!.category,
-                  subtitle: _currentCategory?.displayName ?? AppLocalizations.of(context)!.selectCategory,
+                  subtitle: _currentCategory?.localizedName(context) ??
+                      AppLocalizations.of(context)!.selectCategory,
                   onTap: _showCategorySelector,
                   color: _currentCategory?.color ?? theme.colorScheme.primary,
                 ),
@@ -707,7 +704,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   trailing: Switch.adaptive(
                     value: _notificationsEnabled,
                     onChanged: _toggleNotifications,
-                    activeColor: theme.colorScheme.primary,
+                    activeThumbColor: theme.colorScheme.primary,
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -724,7 +721,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       });
                       await PreferencesService.setSoundEnabled(value);
                     },
-                    activeColor: theme.colorScheme.primary,
+                    activeThumbColor: theme.colorScheme.primary,
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -741,7 +738,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       });
                       await PreferencesService.setHapticEnabled(value);
                     },
-                    activeColor: theme.colorScheme.primary,
+                    activeThumbColor: theme.colorScheme.primary,
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -856,15 +853,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                     );
 
-                    if (confirm == true && mounted) {
-                      // Track logout
+                    if (confirm == true && context.mounted) {
                       await AnalyticsService.instance.logEvent(
                         name: AnalyticsEvents.logout,
                       );
 
                       await AuthService().signOut();
-                      if (mounted) {
-                        // Navigate to login screen and remove all previous routes
+                      if (context.mounted) {
                         Navigator.of(context).pushAndRemoveUntil(
                           MaterialPageRoute(
                             builder: (context) => LoginScreen(
@@ -1174,7 +1169,7 @@ class _CategorySelectorScreenState extends State<_CategorySelectorScreen>
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Text(
-                        _selectedCategory?.displayName ?? "",
+                        _selectedCategory?.localizedName(context) ?? "",
                         style: theme.textTheme.titleLarge?.copyWith(
                               fontWeight: FontWeight.bold,
                               color: theme.colorScheme.onSurface,
@@ -1183,7 +1178,7 @@ class _CategorySelectorScreenState extends State<_CategorySelectorScreen>
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        _selectedCategory?.description ?? "",
+                        _selectedCategory?.localizedDescription(context) ?? "",
                         style: theme.textTheme.bodyMedium?.copyWith(
                               color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
                               height: 1.5,

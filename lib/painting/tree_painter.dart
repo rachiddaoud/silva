@@ -209,7 +209,7 @@ class TreePainter extends CustomPainter {
     if (barkImage != null) {
       final matrix = Matrix4.identity();
       final scale = 2.0 * (tree.treeSize / 500.0); 
-      matrix.translate(deformedStart.dx, deformedStart.dy, 0.0);
+      matrix.translateByDouble(deformedStart.dx, deformedStart.dy, 0.0, 1.0);
       matrix.multiply(Matrix4.diagonal3Values(scale, scale, 1.0));
       
       paint.shader = ImageShader(
@@ -399,38 +399,10 @@ class TreePainter extends CustomPainter {
         
         final cosVal = math.cos(totalRotation);
         final sinVal = math.sin(totalRotation);
-        
-        // Anchor offset in local rotated space
-        final anchorX = width / 2;
-        final anchorY = height;
-        
-        // Calculate the top-left corner position (tx, ty) required for RSTransform
-        // RSTransform applies rotation around (0,0) of the rect, then translates.
-        // But drawAtlas uses RSTransform differently:
-        // It transforms the source rect to the destination.
-        // RSTransform(scos, ssin, tx, ty)
-        // x' = scos * x - ssin * y + tx
-        // y' = ssin * x + scos * y + ty
-        // We want the point (width/2, height) in local space to map to leafPos.
-        // leafPos.dx = cos * (width/2) - sin * (height) + tx
-        // leafPos.dy = sin * (width/2) + cos * (height) + ty
-        // => tx = leafPos.dx - (cos * width/2 - sin * height)
-        // => ty = leafPos.dy - (sin * width/2 + cos * height)
-        
-        final scos = cosVal * (width / imageToUse.width.toDouble()); // Scale included in scos/ssin? 
-        // No, RSTransform is usually rotation + scale + translation.
-        // But drawAtlas takes a list of RSTransforms and a list of Rects.
-        // The Rect is the source rect.
-        // The transform maps the source rect to the canvas.
-        // Actually, RSTransform is defined as:
-        // scos = scale * cos(rotation)
-        // ssin = scale * sin(rotation)
-        // tx, ty = translation
-        
-        // We need to scale the source image to 'width' and 'height'.
-        // Source width = imageToUse.width
-        // Scale = width / imageToUse.width
-        
+
+        // drawAtlas takes RSTransform(scos, ssin, tx, ty) where
+        //   scos = scale * cos(rotation), ssin = scale * sin(rotation)
+        // and maps each source rect onto the canvas.
         final scale = width / imageToUse.width.toDouble();
         final rScos = scale * cosVal;
         final rSsin = scale * sinVal;

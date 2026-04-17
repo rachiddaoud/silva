@@ -621,4 +621,42 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get categoryChangedMessage =>
       'Today\'s victories have been updated according to your new category.';
+
+  @override
+  String get categoryFutureMamanName => 'Mother-to-be';
+
+  @override
+  String get categoryNouvelleMamanName => 'New Mother';
+
+  @override
+  String get categorySereniteQuotidienneName => 'Everyday Serenity';
+
+  @override
+  String get categoryFutureMamanDescription =>
+      'A well-being and serenity journey designed specifically to support expecting mothers throughout their pregnancy.';
+
+  @override
+  String get categoryNouvelleMamanDescription =>
+      'Daily support for new mothers, focused on recovery, rest, and recognizing small wins after birth.';
+
+  @override
+  String get categorySereniteQuotidienneDescription =>
+      'A guide for cultivating day-to-day calm and balance, suited to anyone looking to improve their general well-being.';
+
+  @override
+  String get loadingHistory => 'Loading history...';
+
+  @override
+  String get onboardingTitle => 'Where are you in your serenity cycle?';
+
+  @override
+  String get onboardingSubtitle => 'Choose the journey that fits you best.';
+
+  @override
+  String get onboardingContinue => 'Get started';
+
+  @override
+  String genericErrorWithMessage(String message) {
+    return 'Error: $message';
+  }
 }

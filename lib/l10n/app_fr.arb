@@ -297,5 +297,21 @@
   "category": "Parcours",
   "selectCategory": "Choisir un parcours",
   "categoryChanged": "Parcours mis à jour",
-  "categoryChangedMessage": "Vos victoires d'aujourd'hui ont été mises à jour selon votre nouveau parcours."
+  "categoryChangedMessage": "Vos victoires d'aujourd'hui ont été mises à jour selon votre nouveau parcours.",
+  "categoryFutureMamanName": "Future Maman",
+  "categoryNouvelleMamanName": "Nouvelle Maman",
+  "categorySereniteQuotidienneName": "Sérénité Quotidienne",
+  "categoryFutureMamanDescription": "Parcours de bien-être et de sérénité spécifiquement conçu pour accompagner les femmes enceintes tout au long de leur grossesse.",
+  "categoryNouvelleMamanDescription": "Un soutien quotidien pour les nouvelles mamans, axé sur la récupération, le repos et la reconnaissance des petites victoires après l'accouchement.",
+  "categorySereniteQuotidienneDescription": "Un guide pour cultiver le calme et l'équilibre au jour le jour, adapté à toute personne cherchant à améliorer son bien-être général.",
+  "loadingHistory": "Chargement de l'historique...",
+  "onboardingTitle": "Où en êtes-vous dans votre cycle de sérénité ?",
+  "onboardingSubtitle": "Choisissez le parcours qui vous correspond le mieux.",
+  "onboardingContinue": "Commencer",
+  "genericErrorWithMessage": "Erreur : {message}",
+  "@genericErrorWithMessage": {
+    "placeholders": {
+      "message": { "type": "String" }
+    }
+  }
 }

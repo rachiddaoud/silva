@@ -14,6 +14,8 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'firebase_options.dart';
 import '../l10n/app_localizations.dart';
 import 'services/analytics_service.dart';
+import 'services/auth_service.dart';
+import 'services/tree_progression_service.dart';
 import 'package:home_widget/home_widget.dart' as hw;
 import 'services/home_widget_service.dart';
 
@@ -26,6 +28,12 @@ void main() async {
   await AnalyticsService.instance.init();
   // Initialize HomeWidget with app group ID
   await hw.HomeWidget.setAppGroupId(HomeWidgetService.appGroupId);
+  // Warm up GoogleSignIn once so the login button is responsive.
+  // Swallow errors — e.g. on platforms without Google Sign-In — so app boot is
+  // never blocked by this.
+  AuthService.initializeGoogleSignIn().catchError((Object e) {
+    debugPrint('GoogleSignIn init skipped: $e');
+  });
   runApp(const MyApp());
 }
 
@@ -68,9 +76,11 @@ class _MyAppState extends State<MyApp> {
     final localeCode = results[1] as String?;
     final category = results[2] as AppCategory?;
     
-    notificationFuture.then((_) {
-      debugPrint('Notifications initialized');
-    });
+    notificationFuture.then(
+      (_) => debugPrint('Notifications initialized'),
+      onError: (Object e, StackTrace s) =>
+          debugPrint('Notification init failed: $e'),
+    );
     
     // Check if user is logged in via Firebase
     final currentUser = FirebaseAuth.instance.currentUser;
@@ -80,9 +90,10 @@ class _MyAppState extends State<MyApp> {
     if (currentUser != null) {
       await AnalyticsService.instance.setUserId(currentUser.uid);
       await AnalyticsService.instance.setUserProperties(
-        email: currentUser.email,
         locale: localeCode,
       );
+      // Restore tree progression from cloud on fresh install / new device.
+      await TreeProgressionService.hydrateFromCloudIfNeeded();
     }
 
     // Track app open
@@ -95,9 +106,10 @@ class _MyAppState extends State<MyApp> {
       if (user != null) {
         await AnalyticsService.instance.setUserId(user.uid);
         await AnalyticsService.instance.setUserProperties(
-          email: user.email,
           locale: localeCode,
         );
+        // Restore tree progression from cloud on fresh install / new device.
+        await TreeProgressionService.hydrateFromCloudIfNeeded();
         // Reload category if user changes (e.g. login)
         final cat = await PreferencesService.getAppCategory();
         if (mounted) {

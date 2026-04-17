@@ -42,18 +42,18 @@ class AnalyticsService {
     }
   }
 
-  /// Set user properties (e.g., email, locale, onboarding cohort)
+  /// Set non-PII user properties (locale, onboarding cohort).
+  ///
+  /// IMPORTANT: Never send personally-identifiable data like email, full name,
+  /// or raw phone numbers to Analytics. Google Firebase explicitly forbids
+  /// PII in user properties and event parameters.
   Future<void> setUserProperties({
-    String? email,
     String? locale,
     String? onboardingCohort,
   }) async {
     if (!_isInitialized || _analytics == null) return;
 
     try {
-      if (email != null) {
-        await _analytics!.setUserProperty(name: 'email', value: email);
-      }
       if (locale != null) {
         await _analytics!.setUserProperty(name: 'locale', value: locale);
       }

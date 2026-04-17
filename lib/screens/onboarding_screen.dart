@@ -1,11 +1,11 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../models/app_category.dart';
 import '../services/preferences_service.dart';
 import '../services/database_service.dart';
 import '../services/auth_service.dart';
+import '../l10n/app_localizations.dart';
 import 'home_screen.dart';
 
 class OnboardingScreen extends StatefulWidget {
@@ -59,19 +59,10 @@ class _OnboardingScreenState extends State<OnboardingScreen> with SingleTickerPr
       final user = _authService.currentUser;
       if (user != null) {
         await _databaseService.updateUserCategory(user.uid, _selectedCategory!);
-        
-        // Also update the victories for today based on the new category
-        // This ensures the home screen shows the correct victories immediately
-        // We only do this if today's victories haven't been "started" (modified) yet, 
-        // or we just overwrite them since this is onboarding.
-        // Given it's onboarding, let's overwrite to ensure they see their selected path.
-        /* 
-           Actually, we should be careful not to overwrite if they already have progress today.
-           But since this is "Onboarding", it's likely their first time or they are resetting.
-           Let's just clear the local "today_victories" so the next fetch gets the new defaults.
-        */
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.remove('today_victories'); 
+
+        // Clear any cached today-victories so the next home-screen load picks
+        // up the defaults for the freshly-selected category.
+        await PreferencesService.clearTodayVictories();
       }
 
       // Fetch theme before navigation
@@ -93,7 +84,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> with SingleTickerPr
       debugPrint('Error saving category: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Erreur: $e')),
+          SnackBar(
+            content: Text(
+              AppLocalizations.of(context)!
+                  .genericErrorWithMessage(e.toString()),
+            ),
+          ),
         );
       }
     } finally {
@@ -119,7 +115,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with SingleTickerPr
               child: Column(
                 children: [
                   Text(
-                    "Où en êtes-vous dans votre cycle de sérénité ?",
+                    AppLocalizations.of(context)!.onboardingTitle,
                     style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                       fontWeight: FontWeight.bold,
                       color: const Color(0xFF2D3436),
@@ -128,7 +124,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with SingleTickerPr
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    "Choisissez le parcours qui vous correspond le mieux.",
+                    AppLocalizations.of(context)!.onboardingSubtitle,
                     style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                       color: const Color(0xFF636E72),
                     ),
@@ -218,7 +214,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with SingleTickerPr
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Text(
-                        _selectedCategory?.displayName ?? "",
+                        _selectedCategory?.localizedName(context) ?? "",
                         style: Theme.of(context).textTheme.titleLarge?.copyWith(
                           fontWeight: FontWeight.bold,
                           color: const Color(0xFF2D3436),
@@ -227,7 +223,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> with SingleTickerPr
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        _selectedCategory?.description ?? "",
+                        _selectedCategory?.localizedDescription(context) ?? "",
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           color: const Color(0xFF636E72),
                           height: 1.5,
@@ -267,9 +263,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> with SingleTickerPr
                             strokeWidth: 2,
                           ),
                         )
-                      : const Text(
-                          "Commencer",
-                          style: TextStyle(
+                      : Text(
+                          AppLocalizations.of(context)!.onboardingContinue,
+                          style: const TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w600,
                           ),

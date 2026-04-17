@@ -77,7 +77,7 @@ class _DailyQuoteCardState extends State<DailyQuoteCard> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     
-    return Container(
+    return SizedBox(
       width: double.infinity,
       child: Stack(
         children: [

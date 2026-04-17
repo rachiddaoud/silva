@@ -606,4 +606,44 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get categoryChangedMessage =>
       'Vos victoires d\'aujourd\'hui ont été mises à jour selon votre nouveau parcours.';
+
+  @override
+  String get categoryFutureMamanName => 'Future Maman';
+
+  @override
+  String get categoryNouvelleMamanName => 'Nouvelle Maman';
+
+  @override
+  String get categorySereniteQuotidienneName => 'Sérénité Quotidienne';
+
+  @override
+  String get categoryFutureMamanDescription =>
+      'Parcours de bien-être et de sérénité spécifiquement conçu pour accompagner les femmes enceintes tout au long de leur grossesse.';
+
+  @override
+  String get categoryNouvelleMamanDescription =>
+      'Un soutien quotidien pour les nouvelles mamans, axé sur la récupération, le repos et la reconnaissance des petites victoires après l\'accouchement.';
+
+  @override
+  String get categorySereniteQuotidienneDescription =>
+      'Un guide pour cultiver le calme et l\'équilibre au jour le jour, adapté à toute personne cherchant à améliorer son bien-être général.';
+
+  @override
+  String get loadingHistory => 'Chargement de l\'historique...';
+
+  @override
+  String get onboardingTitle =>
+      'Où en êtes-vous dans votre cycle de sérénité ?';
+
+  @override
+  String get onboardingSubtitle =>
+      'Choisissez le parcours qui vous correspond le mieux.';
+
+  @override
+  String get onboardingContinue => 'Commencer';
+
+  @override
+  String genericErrorWithMessage(String message) {
+    return 'Erreur : $message';
+  }
 }

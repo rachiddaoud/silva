@@ -600,7 +600,7 @@ class _HomeTreeWidgetState extends State<HomeTreeWidget> with WidgetsBindingObse
               key: _shareableTreeKey,
               child: _ShareableTreeContent(
                 treeWidget: ProceduralTreeWidget(
-                  key: ValueKey('shareable_${_treeWidgetKey}'),
+                  key: ValueKey('shareable_$_treeWidgetKey'),
                   size: 250,
                   growthLevel: _treeController.tree?.getGrowthLevel() ?? 0.0,
                   parameters: _treeParameters,
@@ -1450,7 +1450,7 @@ class _ShareableTreeContent extends StatelessWidget {
       width: 300,
       height: 350,
       decoration: BoxDecoration(
-        color: theme.scaffoldBackgroundColor.withOpacity(0.85),
+        color: theme.scaffoldBackgroundColor.withValues(alpha: 0.85),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Column(

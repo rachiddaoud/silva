@@ -1147,6 +1147,72 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Vos victoires d\'aujourd\'hui ont été mises à jour selon votre nouveau parcours.'**
   String get categoryChangedMessage;
+
+  /// No description provided for @categoryFutureMamanName.
+  ///
+  /// In fr, this message translates to:
+  /// **'Future Maman'**
+  String get categoryFutureMamanName;
+
+  /// No description provided for @categoryNouvelleMamanName.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouvelle Maman'**
+  String get categoryNouvelleMamanName;
+
+  /// No description provided for @categorySereniteQuotidienneName.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sérénité Quotidienne'**
+  String get categorySereniteQuotidienneName;
+
+  /// No description provided for @categoryFutureMamanDescription.
+  ///
+  /// In fr, this message translates to:
+  /// **'Parcours de bien-être et de sérénité spécifiquement conçu pour accompagner les femmes enceintes tout au long de leur grossesse.'**
+  String get categoryFutureMamanDescription;
+
+  /// No description provided for @categoryNouvelleMamanDescription.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un soutien quotidien pour les nouvelles mamans, axé sur la récupération, le repos et la reconnaissance des petites victoires après l\'accouchement.'**
+  String get categoryNouvelleMamanDescription;
+
+  /// No description provided for @categorySereniteQuotidienneDescription.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un guide pour cultiver le calme et l\'équilibre au jour le jour, adapté à toute personne cherchant à améliorer son bien-être général.'**
+  String get categorySereniteQuotidienneDescription;
+
+  /// No description provided for @loadingHistory.
+  ///
+  /// In fr, this message translates to:
+  /// **'Chargement de l\'historique...'**
+  String get loadingHistory;
+
+  /// No description provided for @onboardingTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Où en êtes-vous dans votre cycle de sérénité ?'**
+  String get onboardingTitle;
+
+  /// No description provided for @onboardingSubtitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisissez le parcours qui vous correspond le mieux.'**
+  String get onboardingSubtitle;
+
+  /// No description provided for @onboardingContinue.
+  ///
+  /// In fr, this message translates to:
+  /// **'Commencer'**
+  String get onboardingContinue;
+
+  /// No description provided for @genericErrorWithMessage.
+  ///
+  /// In fr, this message translates to:
+  /// **'Erreur : {message}'**
+  String genericErrorWithMessage(String message);
 }
 
 class _AppLocalizationsDelegate

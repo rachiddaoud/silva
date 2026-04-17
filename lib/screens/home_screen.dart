@@ -49,6 +49,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   // final List<String> _dailyQuotes = dailyQuotes; // Removed, using getDailyQuotes dynamically
   String _todaysQuote = "";
 
+  /// Tracks the last "yyyy-mm-dd" day-of-yesterday that the user was already
+  /// prompted (or declined) to complete. Prevents the DayCompletionScreen from
+  /// re-opening every time the app is resumed.
+  String? _yesterdayPromptDismissedFor;
+
 
   @override
   void initState() {
@@ -291,18 +296,24 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _checkYesterdayEmotion() async {
-    // Check from local storage (no Firebase needed)
-    final history = await PreferencesService.getHistory();
     final yesterday = DateTime.now().subtract(const Duration(days: 1));
+    final yesterdayKey =
+        '${yesterday.year}-${yesterday.month}-${yesterday.day}';
+
+    // Only prompt once per app session per yesterday. If the user dismissed
+    // the sheet or already completed it, don't keep re-opening it on every
+    // lifecycle resume.
+    if (_yesterdayPromptDismissedFor == yesterdayKey) return;
+
+    final history = await PreferencesService.getHistory();
     final yesterdayEntry = history.where((e) =>
       e.date.year == yesterday.year &&
       e.date.month == yesterday.month &&
       e.date.day == yesterday.day
     ).firstOrNull;
-    
-    // Show prompt if yesterday exists but has no emotion
+
     if (yesterdayEntry != null && yesterdayEntry.emotion == null) {
-      // Wait a bit for UI to settle before navigating
+      _yesterdayPromptDismissedFor = yesterdayKey;
       await Future.delayed(const Duration(milliseconds: 500));
       if (mounted) {
         _navigateToYesterdayCompletion(yesterdayEntry);

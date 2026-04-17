@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
 import 'package:timezone/data/latest_all.dart' as tz;
+import 'package:flutter_timezone/flutter_timezone.dart';
 import 'preferences_service.dart';
 import '../app_navigator.dart';
 import '../screens/day_completion_screen.dart';
@@ -12,7 +13,6 @@ import '../utils/quotes_data.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/app_localizations_en.dart';
 import '../l10n/app_localizations_fr.dart';
-import 'package:flutter/widgets.dart';
 import '../utils/localization_utils.dart';
 import 'analytics_service.dart';
 
@@ -41,7 +41,6 @@ class NotificationService {
 
   // Create appropriate AppLocalizations instance
   static AppLocalizations _getLocalizations(String localeCode) {
-    final locale = Locale(localeCode);
     if (localeCode == 'en') {
       return AppLocalizationsEn();
     }
@@ -89,7 +88,14 @@ class NotificationService {
   static Future<void> initialize() async {
     debugPrint('🔔 Initializing notification service...');
     tz.initializeTimeZones();
-    tz.setLocalLocation(tz.getLocation('Europe/Paris'));
+    try {
+      final localTimeZone = await FlutterTimezone.getLocalTimezone();
+      tz.setLocalLocation(tz.getLocation(localTimeZone));
+      debugPrint('🕒 Local timezone set to $localTimeZone');
+    } catch (e) {
+      debugPrint('⚠️ Could not detect local timezone, falling back to UTC: $e');
+      tz.setLocalLocation(tz.UTC);
+    }
 
     const androidSettings = AndroidInitializationSettings('@mipmap/ic_launcher');
     const iosSettings = DarwinInitializationSettings(

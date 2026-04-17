@@ -36,7 +36,6 @@ class VictoryBarChart extends StatelessWidget {
                 width: 1,
               ),
               getTooltipItem: (group, groupIndex, rod, rodIndex) {
-                final date = dates[group.x.toInt()];
                 final count = rod.toY.toInt();
                 return BarTooltipItem(
                   '⭐ $count victoire${count > 1 ? 's' : ''}',

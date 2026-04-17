@@ -1,6 +1,5 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart' show Offset;
-import 'package:silva/models/day_entry.dart';
 import 'package:silva/models/tree/tree_parameters.dart';
 import 'package:silva/models/tree/tree_state.dart';
 import 'package:silva/logic/tree_logic.dart';
@@ -125,88 +124,6 @@ class TreeController extends ChangeNotifier {
       if (found != null) return found;
     }
     return null;
-  }
-
-  /// Simulates a day of growth based on daily data
-  Map<String, int> simulateDay(DayEntry? entry, {bool notify = true}) {
-    final stats = {
-      'leavesAdded': 0,
-      'flowersAdded': 0,
-      'deadLeavesAdded': 0,
-      'leavesRemoved': 0,
-      'flowersRemoved': 0,
-    };
-    
-    if (_tree == null) return stats;
-
-    // 1. Natural growth
-    _tree = TreeLogic.growOneDay(_tree!);
-    
-    // 1.5 Update structure based on new age
-    // We need to regenerate the skeleton to match the new age/growth level
-    // but keep the leaves and flowers we just grew/kept.
-    final newGrowthLevel = _tree!.getGrowthLevel();
-    final currentLeaves = _tree!.getAllLeaves();
-    final currentFlowers = _tree!.getAllFlowers();
-    
-    // Generate new skeleton
-    var newTree = TreeGenerator.generateTree(
-      growthLevel: newGrowthLevel,
-      treeSize: _tree!.treeSize,
-      parameters: _parameters,
-      treeAge: _tree!.age,
-    );
-    
-    // Reapply items
-    if (currentLeaves.isNotEmpty) {
-      newTree = _reapplyLeaves(newTree, currentLeaves);
-    }
-    if (currentFlowers.isNotEmpty) {
-      newTree = _reapplyFlowers(newTree, currentFlowers);
-    }
-    
-    _tree = newTree;
-
-    if (entry != null) {
-      // 2. Victories -> Leaves
-      final victories = entry.victoryCards.where((v) => v.isAccomplished).length;
-      
-      // Rule: 
-      // - Age < 20: 3 victories = 1 leaf
-      // - Age 20-39: 2 victories = 1 leaf
-      // - Age >= 40: 1 victory = 1 leaf
-      int leavesToAdd = victories;
-      if (_tree!.age < 20) {
-        leavesToAdd = victories ~/ 3;
-      } else if (_tree!.age < 40) {
-        leavesToAdd = victories ~/ 2;
-      }
-      
-      for (int i = 0; i < leavesToAdd; i++) {
-        if (addLeaf(notify: false)) { // Don't notify for individual leaves in simulation
-          stats['leavesAdded'] = (stats['leavesAdded'] ?? 0) + 1;
-        }
-      }
-
-      // 3. Emotions
-      if (entry.emotion != null) {
-        final emotionLabel = entry.emotion!.name.toLowerCase();
-        
-        if (['joyeux', 'fier', 'paisible', 'excité', 'joyful', 'proud', 'peaceful', 'excited'].contains(emotionLabel)) {
-           if (addFlower(notify: false)) {
-             stats['flowersAdded'] = (stats['flowersAdded'] ?? 0) + 1;
-           }
-        } 
-        else if (['triste', 'anxieux', 'en colère', 'fatigué', 'sad', 'anxious', 'angry', 'tired'].contains(emotionLabel)) {
-           if (decayLeaf(notify: false)) {
-             stats['deadLeavesAdded'] = (stats['deadLeavesAdded'] ?? 0) + 1;
-           }
-        }
-      }
-    }
-    
-    if (notify) notifyListeners();
-    return stats;
   }
 
   /// 1. GROW: Advances the tree by one day

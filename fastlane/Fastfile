@@ -5,7 +5,8 @@ default_platform(:ios)
 platform :ios do
   desc "Upload the Flutter-built IPA to TestFlight using App Store Connect API key JSON in secrets/"
   lane :ios_beta do
-    repo_root = Dir.pwd
+    # Fastlane's cwd is often `fastlane/`; Flutter outputs IPA at repo root `build/ios/ipa/`.
+    repo_root = File.expand_path("..", __dir__)
     raw = ENV["APP_STORE_CONNECT_API_KEY_PATH"].to_s.strip
     asc_path = if raw.empty?
       File.join(repo_root, "secrets", "app-store-connect-api-key.json")

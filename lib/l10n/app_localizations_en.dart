@@ -502,6 +502,88 @@ class AppLocalizationsEn extends AppLocalizations {
       'Start adding victories to see your progress';
 
   @override
+  String get statsOverview => 'Overview';
+
+  @override
+  String get statsPeriod7 => '7 days';
+
+  @override
+  String get statsPeriod30 => '30 days';
+
+  @override
+  String get statsTotalVictories => 'Total victories';
+
+  @override
+  String get statsAvgPerDay => 'Avg / day';
+
+  @override
+  String get statsBestDay => 'Best day';
+
+  @override
+  String get statsAverageMood => 'Average mood';
+
+  @override
+  String get statsActiveDays => 'Days tracked';
+
+  @override
+  String statsActiveDaysValue(int active, int total) {
+    return '$active/$total';
+  }
+
+  @override
+  String get statsMoodDistribution => 'Mood distribution';
+
+  @override
+  String get statsTopVictories => 'Your favourite victories';
+
+  @override
+  String get statsWeekdayPattern => 'Weekly rhythm';
+
+  @override
+  String statsMostProductive(String day) {
+    return 'Most productive day: $day';
+  }
+
+  @override
+  String get statsNoMood => 'No mood yet';
+
+  @override
+  String statsVictoriesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count victories',
+      one: '$count victory',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String statsTimesCompleted(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count times',
+      one: '1 time',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get statsInsight => 'Insight';
+
+  @override
+  String get statsNoMoodLogged => 'Log your mood to see the distribution';
+
+  @override
+  String get statsNoVictoriesLogged => 'No victories in this period';
+
+  @override
+  String statsCompletionRate(int percent) {
+    return '$percent% of days';
+  }
+
+  @override
   String streakDays(int days) {
     String _temp0 = intl.Intl.pluralLogic(
       days,

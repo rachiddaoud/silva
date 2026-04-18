@@ -248,6 +248,52 @@
   "moodTrend": "Tendance d'humeur",
   "noDataYet": "Aucune donnée pour le moment",
   "startAddingVictories": "Commencez à ajouter des victoires pour voir vos progrès",
+  "statsOverview": "Aperçu",
+  "statsPeriod7": "7 jours",
+  "statsPeriod30": "30 jours",
+  "statsTotalVictories": "Victoires totales",
+  "statsAvgPerDay": "Moy. / jour",
+  "statsBestDay": "Meilleur jour",
+  "statsAverageMood": "Humeur moyenne",
+  "statsActiveDays": "Jours suivis",
+  "statsActiveDaysValue": "{active}/{total}",
+  "@statsActiveDaysValue": {
+    "placeholders": {
+      "active": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "statsMoodDistribution": "Répartition des humeurs",
+  "statsTopVictories": "Tes victoires préférées",
+  "statsWeekdayPattern": "Rythme de la semaine",
+  "statsMostProductive": "Jour le plus productif : {day}",
+  "@statsMostProductive": {
+    "placeholders": {
+      "day": { "type": "String" }
+    }
+  },
+  "statsNoMood": "Pas encore d'humeur",
+  "statsVictoriesCount": "{count, plural, =1{{count} victoire} other{{count} victoires}}",
+  "@statsVictoriesCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "statsTimesCompleted": "{count, plural, =1{1 fois} other{{count} fois}}",
+  "@statsTimesCompleted": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "statsInsight": "Observation",
+  "statsNoMoodLogged": "Enregistre ton humeur pour voir la répartition",
+  "statsNoVictoriesLogged": "Aucune victoire sur cette période",
+  "statsCompletionRate": "{percent}% des jours",
+  "@statsCompletionRate": {
+    "placeholders": {
+      "percent": { "type": "int" }
+    }
+  },
   "streakDays": "Série : {days} {days, plural, =1 {jour} other {jours}}",
   "@streakDays": {
     "placeholders": {

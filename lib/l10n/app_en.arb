@@ -248,6 +248,52 @@
   "moodTrend": "Mood Trend",
   "noDataYet": "No data yet",
   "startAddingVictories": "Start adding victories to see your progress",
+  "statsOverview": "Overview",
+  "statsPeriod7": "7 days",
+  "statsPeriod30": "30 days",
+  "statsTotalVictories": "Total victories",
+  "statsAvgPerDay": "Avg / day",
+  "statsBestDay": "Best day",
+  "statsAverageMood": "Average mood",
+  "statsActiveDays": "Days tracked",
+  "statsActiveDaysValue": "{active}/{total}",
+  "@statsActiveDaysValue": {
+    "placeholders": {
+      "active": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "statsMoodDistribution": "Mood distribution",
+  "statsTopVictories": "Your favourite victories",
+  "statsWeekdayPattern": "Weekly rhythm",
+  "statsMostProductive": "Most productive day: {day}",
+  "@statsMostProductive": {
+    "placeholders": {
+      "day": { "type": "String" }
+    }
+  },
+  "statsNoMood": "No mood yet",
+  "statsVictoriesCount": "{count, plural, =1{{count} victory} other{{count} victories}}",
+  "@statsVictoriesCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "statsTimesCompleted": "{count, plural, =1{1 time} other{{count} times}}",
+  "@statsTimesCompleted": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "statsInsight": "Insight",
+  "statsNoMoodLogged": "Log your mood to see the distribution",
+  "statsNoVictoriesLogged": "No victories in this period",
+  "statsCompletionRate": "{percent}% of days",
+  "@statsCompletionRate": {
+    "placeholders": {
+      "percent": { "type": "int" }
+    }
+  },
   "streakDays": "Streak: {days} {days, plural, =1 {day} other {days}}",
   "@streakDays": {
     "placeholders": {

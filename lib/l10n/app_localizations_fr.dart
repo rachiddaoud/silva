@@ -504,6 +504,89 @@ class AppLocalizationsFr extends AppLocalizations {
       'Commencez à ajouter des victoires pour voir vos progrès';
 
   @override
+  String get statsOverview => 'Aperçu';
+
+  @override
+  String get statsPeriod7 => '7 jours';
+
+  @override
+  String get statsPeriod30 => '30 jours';
+
+  @override
+  String get statsTotalVictories => 'Victoires totales';
+
+  @override
+  String get statsAvgPerDay => 'Moy. / jour';
+
+  @override
+  String get statsBestDay => 'Meilleur jour';
+
+  @override
+  String get statsAverageMood => 'Humeur moyenne';
+
+  @override
+  String get statsActiveDays => 'Jours suivis';
+
+  @override
+  String statsActiveDaysValue(int active, int total) {
+    return '$active/$total';
+  }
+
+  @override
+  String get statsMoodDistribution => 'Répartition des humeurs';
+
+  @override
+  String get statsTopVictories => 'Tes victoires préférées';
+
+  @override
+  String get statsWeekdayPattern => 'Rythme de la semaine';
+
+  @override
+  String statsMostProductive(String day) {
+    return 'Jour le plus productif : $day';
+  }
+
+  @override
+  String get statsNoMood => 'Pas encore d\'humeur';
+
+  @override
+  String statsVictoriesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count victoires',
+      one: '$count victoire',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String statsTimesCompleted(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count fois',
+      one: '1 fois',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get statsInsight => 'Observation';
+
+  @override
+  String get statsNoMoodLogged =>
+      'Enregistre ton humeur pour voir la répartition';
+
+  @override
+  String get statsNoVictoriesLogged => 'Aucune victoire sur cette période';
+
+  @override
+  String statsCompletionRate(int percent) {
+    return '$percent% des jours';
+  }
+
+  @override
   String streakDays(int days) {
     String _temp0 = intl.Intl.pluralLogic(
       days,

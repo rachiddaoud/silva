@@ -10,8 +10,10 @@
 #   PLAY_STORE_JSON_KEY     Absolute or repo-relative path to Google Play service account JSON
 #   PLAY_TRACK              Play track: internal | alpha | beta | production (default: internal)
 #   PLAY_RELEASE_STATUS     Google Play release status: draft | completed | inProgress | halted
-#                             Draft/unpublished apps require "draft". Default: draft for internal,
-#                             completed for other tracks. Override if the API still rejects the upload.
+#                             Default: draft (required while the Play listing is still a "draft app";
+#                             otherwise Google returns: only releases with status draft may be created).
+#                             After the app is published, set PLAY_RELEASE_STATUS=completed in
+#                             secrets/deploy.env to roll out uploads without a manual Play Console step.
 #   APP_STORE_CONNECT_API_KEY_PATH   Path to Fastlane-format App Store Connect API key JSON
 #   DEPLOY_SKIP_UPLOAD=1    Build only, do not call fastlane upload
 #
@@ -187,11 +189,7 @@ deploy_android() {
   local track="${PLAY_TRACK:-internal}"
   local release_status="${PLAY_RELEASE_STATUS:-}"
   if [[ -z "$release_status" ]]; then
-    if [[ "$track" == "internal" ]]; then
-      release_status="draft"
-    else
-      release_status="completed"
-    fi
+    release_status="draft"
   fi
   info "== Fastlane: upload to Play (track=$track release_status=$release_status)"
   bundle exec fastlane supply \

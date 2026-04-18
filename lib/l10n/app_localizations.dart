@@ -992,6 +992,126 @@ abstract class AppLocalizations {
   /// **'Commencez à ajouter des victoires pour voir vos progrès'**
   String get startAddingVictories;
 
+  /// No description provided for @statsOverview.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aperçu'**
+  String get statsOverview;
+
+  /// No description provided for @statsPeriod7.
+  ///
+  /// In fr, this message translates to:
+  /// **'7 jours'**
+  String get statsPeriod7;
+
+  /// No description provided for @statsPeriod30.
+  ///
+  /// In fr, this message translates to:
+  /// **'30 jours'**
+  String get statsPeriod30;
+
+  /// No description provided for @statsTotalVictories.
+  ///
+  /// In fr, this message translates to:
+  /// **'Victoires totales'**
+  String get statsTotalVictories;
+
+  /// No description provided for @statsAvgPerDay.
+  ///
+  /// In fr, this message translates to:
+  /// **'Moy. / jour'**
+  String get statsAvgPerDay;
+
+  /// No description provided for @statsBestDay.
+  ///
+  /// In fr, this message translates to:
+  /// **'Meilleur jour'**
+  String get statsBestDay;
+
+  /// No description provided for @statsAverageMood.
+  ///
+  /// In fr, this message translates to:
+  /// **'Humeur moyenne'**
+  String get statsAverageMood;
+
+  /// No description provided for @statsActiveDays.
+  ///
+  /// In fr, this message translates to:
+  /// **'Jours suivis'**
+  String get statsActiveDays;
+
+  /// No description provided for @statsActiveDaysValue.
+  ///
+  /// In fr, this message translates to:
+  /// **'{active}/{total}'**
+  String statsActiveDaysValue(int active, int total);
+
+  /// No description provided for @statsMoodDistribution.
+  ///
+  /// In fr, this message translates to:
+  /// **'Répartition des humeurs'**
+  String get statsMoodDistribution;
+
+  /// No description provided for @statsTopVictories.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tes victoires préférées'**
+  String get statsTopVictories;
+
+  /// No description provided for @statsWeekdayPattern.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rythme de la semaine'**
+  String get statsWeekdayPattern;
+
+  /// No description provided for @statsMostProductive.
+  ///
+  /// In fr, this message translates to:
+  /// **'Jour le plus productif : {day}'**
+  String statsMostProductive(String day);
+
+  /// No description provided for @statsNoMood.
+  ///
+  /// In fr, this message translates to:
+  /// **'Pas encore d\'humeur'**
+  String get statsNoMood;
+
+  /// No description provided for @statsVictoriesCount.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{{count} victoire} other{{count} victoires}}'**
+  String statsVictoriesCount(int count);
+
+  /// No description provided for @statsTimesCompleted.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =1{1 fois} other{{count} fois}}'**
+  String statsTimesCompleted(int count);
+
+  /// No description provided for @statsInsight.
+  ///
+  /// In fr, this message translates to:
+  /// **'Observation'**
+  String get statsInsight;
+
+  /// No description provided for @statsNoMoodLogged.
+  ///
+  /// In fr, this message translates to:
+  /// **'Enregistre ton humeur pour voir la répartition'**
+  String get statsNoMoodLogged;
+
+  /// No description provided for @statsNoVictoriesLogged.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune victoire sur cette période'**
+  String get statsNoVictoriesLogged;
+
+  /// No description provided for @statsCompletionRate.
+  ///
+  /// In fr, this message translates to:
+  /// **'{percent}% des jours'**
+  String statsCompletionRate(int percent);
+
   /// No description provided for @streakDays.
   ///
   /// In fr, this message translates to:

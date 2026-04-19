@@ -811,6 +811,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ),
                 const SizedBox(height: 16),
                 _buildSettingsTile(
+                  icon: Icons.privacy_tip_outlined,
+                  title: AppLocalizations.of(context)!.privacyPolicy,
+                  color: theme.colorScheme.primary,
+                  onTap: () => _openExternalUrl(
+                    AppLocalizations.of(context)!.privacyPolicyUrl,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                _buildSettingsTile(
+                  icon: Icons.description_outlined,
+                  title: AppLocalizations.of(context)!.termsOfServiceTitle,
+                  color: theme.colorScheme.primary,
+                  onTap: () => _openExternalUrl(
+                    AppLocalizations.of(context)!.termsOfServiceUrl,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                _buildSettingsTile(
 
                   icon: Icons.info_outline_rounded,
                   title: AppLocalizations.of(context)!.about,
@@ -890,12 +908,155 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     }
                   },
                 ),
+                const SizedBox(height: 16),
+                _buildSettingsTile(
+                  icon: Icons.delete_forever_outlined,
+                  title: AppLocalizations.of(context)!.deleteAccount,
+                  color: theme.colorScheme.error,
+                  onTap: _confirmAndDeleteAccount,
+                ),
               ],
             ),
           ),
         ),
       ),
     );
+  }
+
+  Future<void> _openExternalUrl(String url) async {
+    final uri = Uri.tryParse(url);
+    if (uri == null) return;
+    try {
+      final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!ok && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              AppLocalizations.of(context)!
+                  .genericErrorWithMessage(uri.toString()),
+            ),
+            backgroundColor: Theme.of(context).colorScheme.error,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              AppLocalizations.of(context)!
+                  .genericErrorWithMessage(e.toString()),
+            ),
+            backgroundColor: Theme.of(context).colorScheme.error,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _confirmAndDeleteAccount() async {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.deleteAccount),
+        content: Text(l10n.deleteAccountWarning),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l10n.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(
+              foregroundColor: theme.colorScheme.error,
+            ),
+            child: Text(l10n.deleteAccountConfirm),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm != true || !mounted) return;
+
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const Center(child: CircularProgressIndicator()),
+    );
+
+    try {
+      final user = FirebaseAuth.instance.currentUser;
+      if (user == null) {
+        if (mounted) Navigator.of(context, rootNavigator: true).pop();
+        return;
+      }
+      final uid = user.uid;
+
+      await DatabaseService().deleteAllUserData(uid);
+      await AuthService().deleteCurrentUser();
+      await PreferencesService.clearAll();
+      await NotificationService.cancelDailyNotification();
+      await NotificationService.cancelMorningNotification();
+      await NotificationService.cancelDayReminders();
+
+      if (!mounted) return;
+      Navigator.of(context, rootNavigator: true).pop();
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(l10n.deleteAccountDone),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(
+          builder: (context) => LoginScreen(
+            onLoginSuccess: () {
+              Navigator.of(context).pushReplacement(
+                MaterialPageRoute(
+                  builder: (context) => HomeScreen(
+                    currentTheme: widget.currentTheme,
+                    onThemeChanged: widget.onThemeChanged,
+                    currentLocale: widget.currentLocale,
+                    onLocaleChanged: widget.onLocaleChanged,
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+        (route) => false,
+      );
+    } on FirebaseAuthException catch (e) {
+      if (!mounted) return;
+      Navigator.of(context, rootNavigator: true).pop();
+      final message = e.code == 'requires-recent-login'
+          ? l10n.deleteAccountFailedReauth
+          : l10n.genericErrorWithMessage(e.message ?? e.code);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor: theme.colorScheme.error,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      Navigator.of(context, rootNavigator: true).pop();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(l10n.genericErrorWithMessage(e.toString())),
+          backgroundColor: theme.colorScheme.error,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
   }
 
   Widget _buildSettingsTile({

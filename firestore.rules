@@ -1,9 +1,73 @@
 rules_version = '2';
+
+// Each user owns one document at /users/{uid}, plus the subcollections
+// `days` (one entry per calendar day) and `tree` (single `current`
+// document holding the procedural tree state). Rules below enforce:
+//   * authenticated owner-only access
+//   * field whitelisting (no arbitrary keys)
+//   * type checks
+//   * payload size caps so a compromised client cannot blow up storage
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Allow users to read and write only their own data
-    match /users/{userId}/{document=**} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function userKeysAllowed(data) {
+      return data.keys().hasOnly(['category', 'categoryName', 'treeResources']);
+    }
+
+    function userFieldsValid(data) {
+      return (!('category' in data) || data.category is int)
+          && (!('categoryName' in data) || data.categoryName is string)
+          && (!('treeResources' in data) || data.treeResources is map);
+    }
+
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow delete: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && userKeysAllowed(request.resource.data)
+        && userFieldsValid(request.resource.data)
+        && request.resource.size() < 32 * 1024;
+
+      match /days/{day} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && request.resource.data.keys().hasOnly([
+              'date', 'emotionIndex', 'comment',
+              'victoryCardsData', 'victoryCardIds',
+              'lastModifiedAt'
+            ])
+          && request.resource.data.date is string
+          && (!('comment' in request.resource.data)
+              || request.resource.data.comment == null
+              || (request.resource.data.comment is string
+                  && request.resource.data.comment.size() <= 2000))
+          && (!('emotionIndex' in request.resource.data)
+              || request.resource.data.emotionIndex == null
+              || request.resource.data.emotionIndex is int)
+          && (!('victoryCardsData' in request.resource.data)
+              || (request.resource.data.victoryCardsData is list
+                  && request.resource.data.victoryCardsData.size() <= 50))
+          && (!('victoryCardIds' in request.resource.data)
+              || (request.resource.data.victoryCardIds is list
+                  && request.resource.data.victoryCardIds.size() <= 50))
+          && (!('lastModifiedAt' in request.resource.data)
+              || request.resource.data.lastModifiedAt is string)
+          && request.resource.size() < 32 * 1024;
+      }
+
+      match /tree/current {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && request.resource.data.keys().hasOnly(['age', 'trunk', 'treeSize'])
+          && request.resource.data.age is int
+          && request.resource.data.trunk is map
+          && request.resource.data.treeSize is number
+          && request.resource.size() < 256 * 1024;
+      }
     }
   }
 }

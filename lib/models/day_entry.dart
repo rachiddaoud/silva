@@ -12,11 +12,17 @@ class DayEntry {
   final String? comment;
   final List<VictoryCard> victoryCards;
 
+  /// When this entry was last written locally. Used by the cloud-sync
+  /// path to ship dirty rows newer than the last successful sync without
+  /// re-uploading the full history every time.
+  final DateTime? lastModifiedAt;
+
   const DayEntry({
     required this.date,
     this.emotion,
     this.comment,
     this.victoryCards = const [],
+    this.lastModifiedAt,
   });
 
   /// Returns true if this entry has no emotion recorded.
@@ -31,6 +37,7 @@ class DayEntry {
     Emotion? emotion,
     String? comment,
     List<VictoryCard>? victoryCards,
+    DateTime? lastModifiedAt,
     bool clearEmotion = false,
     bool clearComment = false,
   }) {
@@ -39,6 +46,7 @@ class DayEntry {
       emotion: clearEmotion ? null : (emotion ?? this.emotion),
       comment: clearComment ? null : (comment ?? this.comment),
       victoryCards: victoryCards ?? this.victoryCards,
+      lastModifiedAt: lastModifiedAt ?? this.lastModifiedAt,
     );
   }
 
@@ -52,6 +60,8 @@ class DayEntry {
       'victoryCardsData': victoryCards.map((v) => v.toStateJson()).toList(),
       // Keep legacy format for backwards compatibility
       'victoryCardIds': victoryCards.map((v) => v.id).toList(),
+      if (lastModifiedAt != null)
+        'lastModifiedAt': lastModifiedAt!.toIso8601String(),
     };
   }
 
@@ -89,11 +99,18 @@ class DayEntry {
           .toList();
     }
 
+    DateTime? lastModifiedAt;
+    final lastModifiedRaw = json['lastModifiedAt'];
+    if (lastModifiedRaw is String) {
+      lastModifiedAt = DateTime.tryParse(lastModifiedRaw);
+    }
+
     return DayEntry(
       date: DateTime.parse(json['date'] as String),
       emotion: emotion,
       comment: json['comment'] as String?,
       victoryCards: victoryCards,
+      lastModifiedAt: lastModifiedAt,
     );
   }
 

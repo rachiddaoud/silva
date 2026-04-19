@@ -61,6 +61,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     _victories = VictoryRepository.defaultVictories;
     _pageController = PageController(initialPage: 0);
+    _restoreYesterdayPromptDismissed();
     _checkAndResetVictories();
     _checkDayCompletion();
     _checkYesterdayEmotion(); // Check if yesterday needs emotion
@@ -295,14 +296,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     }
   }
 
+  Future<void> _restoreYesterdayPromptDismissed() async {
+    final stored = await PreferencesService.getYesterdayPromptDismissedFor();
+    if (stored != null && mounted) {
+      _yesterdayPromptDismissedFor = stored;
+    }
+  }
+
   Future<void> _checkYesterdayEmotion() async {
     final yesterday = DateTime.now().subtract(const Duration(days: 1));
     final yesterdayKey =
         '${yesterday.year}-${yesterday.month}-${yesterday.day}';
 
-    // Only prompt once per app session per yesterday. If the user dismissed
-    // the sheet or already completed it, don't keep re-opening it on every
-    // lifecycle resume.
     if (_yesterdayPromptDismissedFor == yesterdayKey) return;
 
     final history = await PreferencesService.getHistory();
@@ -314,6 +319,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
     if (yesterdayEntry != null && yesterdayEntry.emotion == null) {
       _yesterdayPromptDismissedFor = yesterdayKey;
+      await PreferencesService.setYesterdayPromptDismissedFor(yesterdayKey);
       await Future.delayed(const Duration(milliseconds: 500));
       if (mounted) {
         _navigateToYesterdayCompletion(yesterdayEntry);
@@ -546,16 +552,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         debugPrint('☁️ Synced tree state to Firebase');
       }
       
-      // 3. Sync any pending local history entries that weren't synced
+      // 3. Sync any locally-edited history entries (regardless of age) to
+      //    Firestore. The dirty-set is computed from each entry's
+      //    `lastModifiedAt` versus the per-user `lastSyncedAt` watermark.
       final localHistory = await PreferencesService.getHistory();
-      for (final entry in localHistory) {
-        // Only sync entries from the past 7 days (to avoid syncing too much)
-        final daysDiff = DateTime.now().difference(entry.date).inDays;
-        if (daysDiff <= 7 && daysDiff >= 0) {
-          await DatabaseService().saveDayEntry(user.uid, entry);
-        }
-      }
-      debugPrint('☁️ Synced recent history to Firebase');
+      await DatabaseService().syncDirtyEntries(user.uid, localHistory);
     }
     
     if (mounted) {
@@ -789,9 +790,11 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         ],
       ),
       floatingActionButton: _shouldShowEndDayButton()
-          ? FloatingActionButton(
+          ? FloatingActionButton.extended(
               onPressed: _showEmotionCheckin,
-              child: const Icon(Icons.nightlight_round),
+              tooltip: AppLocalizations.of(context)!.endDayTooltip,
+              icon: const Icon(Icons.check_circle_outline),
+              label: Text(AppLocalizations.of(context)!.endDayLabel),
             )
           : null,
     );
@@ -800,9 +803,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   bool _shouldShowEndDayButton() {
     if (_currentView != ViewMode.today) return false;
     if (_isDayCompleted) return false;
-    
-    final now = DateTime.now();
-    return now.hour >= 22;
+    return true;
   }
 
   Widget _buildProfileImage(ThemeData theme) {

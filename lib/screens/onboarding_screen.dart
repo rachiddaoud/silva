@@ -6,10 +6,17 @@ import '../services/preferences_service.dart';
 import '../services/database_service.dart';
 import '../services/auth_service.dart';
 import '../l10n/app_localizations.dart';
-import 'home_screen.dart';
 
 class OnboardingScreen extends StatefulWidget {
-  const OnboardingScreen({super.key});
+  /// Invoked once the user has confirmed a category. The host (`MyApp`)
+  /// is expected to update its own `_currentCategory` so the
+  /// `MaterialApp.home` rebuilds with `HomeScreen` and the real
+  /// theme/locale callbacks — onboarding never constructs `HomeScreen`
+  /// itself, otherwise theme + locale changes would route to
+  /// no-op callbacks and never propagate back to the root.
+  final ValueChanged<AppCategory> onComplete;
+
+  const OnboardingScreen({super.key, required this.onComplete});
 
   @override
   State<OnboardingScreen> createState() => _OnboardingScreenState();
@@ -52,33 +59,17 @@ class _OnboardingScreenState extends State<OnboardingScreen> with SingleTickerPr
     });
 
     try {
-      // Save locally
       await PreferencesService.setAppCategory(_selectedCategory!);
-      
-      // Save to Firestore if user is logged in
+
       final user = _authService.currentUser;
       if (user != null) {
         await _databaseService.updateUserCategory(user.uid, _selectedCategory!);
 
-        // Clear any cached today-victories so the next home-screen load picks
-        // up the defaults for the freshly-selected category.
         await PreferencesService.clearTodayVictories();
       }
 
-      // Fetch theme before navigation
-      final currentTheme = await PreferencesService.getTheme();
-
       if (mounted) {
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(
-            builder: (context) => HomeScreen(
-              onThemeChanged: (theme) {}, // These callbacks might need to be passed from main or handled differently
-              onLocaleChanged: (locale) {},
-              currentTheme: currentTheme,
-              currentLocale: null,
-            ),
-          ),
-        );
+        widget.onComplete(_selectedCategory!);
       }
     } catch (e) {
       debugPrint('Error saving category: $e');

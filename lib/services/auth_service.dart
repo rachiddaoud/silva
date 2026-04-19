@@ -139,6 +139,83 @@ class AuthService {
     return List.generate(length, (_) => charset[random.nextInt(charset.length)]).join();
   }
 
+  /// Permanently deletes the currently signed-in Firebase Auth user.
+  ///
+  /// Firebase requires a recent login for `user.delete()`. If the cached
+  /// credential is too old, it throws `requires-recent-login`; we catch it,
+  /// transparently re-authenticate via the original provider (Google or
+  /// Apple), then retry. The caller is responsible for first wiping the
+  /// user's Firestore data — once Auth is gone, security rules block any
+  /// further writes.
+  Future<void> deleteCurrentUser() async {
+    final user = _auth.currentUser;
+    if (user == null) {
+      throw FirebaseAuthException(
+        code: 'no-current-user',
+        message: 'No signed-in user to delete.',
+      );
+    }
+
+    try {
+      await user.delete();
+    } on FirebaseAuthException catch (e) {
+      if (e.code != 'requires-recent-login') rethrow;
+      await _reauthenticate(user);
+      await user.delete();
+    }
+
+    try {
+      await GoogleSignIn.instance.signOut();
+    } catch (_) {
+      // best-effort; the account is already gone server-side.
+    }
+    await AnalyticsService.instance.setUserId(null);
+  }
+
+  Future<void> _reauthenticate(User user) async {
+    final providerIds = user.providerData.map((p) => p.providerId).toSet();
+
+    if (providerIds.contains('google.com')) {
+      await initializeGoogleSignIn();
+      final googleUser = await GoogleSignIn.instance.authenticate();
+      final googleAuth = googleUser.authentication;
+      final idToken = googleAuth.idToken;
+      if (idToken == null || idToken.isEmpty) {
+        throw FirebaseAuthException(
+          code: 'invalid-credential',
+          message: 'Google reauthentication returned no ID token.',
+        );
+      }
+      final credential = GoogleAuthProvider.credential(idToken: idToken);
+      await user.reauthenticateWithCredential(credential);
+      return;
+    }
+
+    if (providerIds.contains('apple.com')) {
+      final rawNonce = _generateNonce();
+      final nonce = sha256.convert(utf8.encode(rawNonce)).toString();
+      final appleIdCredential = await SignInWithApple.getAppleIDCredential(
+        scopes: [
+          AppleIDAuthorizationScopes.email,
+          AppleIDAuthorizationScopes.fullName,
+        ],
+        nonce: nonce,
+      );
+      final credential = OAuthProvider('apple.com').credential(
+        idToken: appleIdCredential.identityToken,
+        accessToken: appleIdCredential.authorizationCode,
+        rawNonce: rawNonce,
+      );
+      await user.reauthenticateWithCredential(credential);
+      return;
+    }
+
+    throw FirebaseAuthException(
+      code: 'unsupported-provider',
+      message: 'Cannot reauthenticate provider: ${providerIds.join(',')}',
+    );
+  }
+
   // Sign out
   Future<void> signOut() async {
     try {

@@ -28,6 +28,9 @@ class PreferencesService {
   static const String _treeResourcesKey = 'tree_resources';
   static const String _historyMigratedKey = 'history_migrated';
   static const String _quoteLastShownDateKey = 'quote_last_shown_date';
+  static const String _yesterdayPromptDismissedForKey =
+      'yesterday_prompt_dismissed_for';
+  static const String _lastSyncedAtKeyPrefix = 'last_synced_at_';
 
   static String _getQuoteOrderKey(String languageCode) => 'quote_order_$languageCode';
   static String _getCurrentQuoteIndexKey(String languageCode) => 'current_quote_index_$languageCode';
@@ -91,22 +94,20 @@ class PreferencesService {
 
   static Future<void> saveDayEntry(DayEntry entry) async {
     final history = await getHistory();
-    
-    // Vérifier si une entrée existe déjà pour cette date
+
+    final stamped = entry.copyWith(lastModifiedAt: DateTime.now());
+
     final existingIndex = history.indexWhere((e) =>
-        e.date.year == entry.date.year &&
-        e.date.month == entry.date.month &&
-        e.date.day == entry.date.day);
-    
+        e.date.year == stamped.date.year &&
+        e.date.month == stamped.date.month &&
+        e.date.day == stamped.date.day);
+
     if (existingIndex >= 0) {
-      // Remplacer l'entrée existante
-      history[existingIndex] = entry;
+      history[existingIndex] = stamped;
     } else {
-      // Ajouter la nouvelle entrée
-      history.add(entry);
+      history.add(stamped);
     }
-    
-    // Sérialiser en JSON et sauvegarder
+
     final prefs = await SharedPreferences.getInstance();
     final jsonList = history.map((e) => e.toJson()).toList();
     await prefs.setString(_historyKey, jsonEncode(jsonList));
@@ -491,6 +492,50 @@ class PreferencesService {
   static Future<void> saveQuoteLastShownDate(DateTime date) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_quoteLastShownDateKey, date.toIso8601String());
+  }
+
+  /// Day-key (`yyyy-mm-dd`) for which the "complete yesterday's emotion"
+  /// prompt has already been shown to (and dismissed or completed by) the
+  /// user. Persisted so a process kill does not re-open the prompt on every
+  /// cold start.
+  static Future<String?> getYesterdayPromptDismissedFor() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(_yesterdayPromptDismissedForKey);
+  }
+
+  static Future<void> setYesterdayPromptDismissedFor(String dayKey) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_yesterdayPromptDismissedForKey, dayKey);
+  }
+
+  /// Per-user marker of the last time we successfully pushed dirty
+  /// `DayEntry` rows to Firestore. Used by `DatabaseService.syncDirtyEntries`
+  /// to decide which local entries are newer than the cloud copy.
+  static Future<DateTime?> getLastSyncedAt(String uid) async {
+    final prefs = await SharedPreferences.getInstance();
+    final iso = prefs.getString('$_lastSyncedAtKeyPrefix$uid');
+    if (iso == null) return null;
+    return DateTime.tryParse(iso);
+  }
+
+  static Future<void> setLastSyncedAt(String uid, DateTime when) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      '$_lastSyncedAtKeyPrefix$uid',
+      when.toIso8601String(),
+    );
+  }
+
+  /// Wipes every preference key this app owns.
+  ///
+  /// Used by the account-deletion flow so the next signed-in user starts
+  /// from a truly clean slate (no cached history, theme, locale, tree
+  /// resources, etc.). Only this app's `SharedPreferences` instance is
+  /// affected — system-level state (notification permissions, OS theme)
+  /// is untouched.
+  static Future<void> clearAll() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
   }
 }
 

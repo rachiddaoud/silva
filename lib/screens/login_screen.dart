@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../services/auth_service.dart';
 import '../services/preferences_service.dart';
 import '../services/analytics_service.dart';
@@ -101,6 +102,16 @@ class _LoginScreenState extends State<LoginScreen> {
         return isFrench
             ? "La connexion a echoue. Merci de reessayer."
             : "Sign-in failed. Please try again.";
+    }
+  }
+
+  Future<void> _openUrl(String url) async {
+    final uri = Uri.tryParse(url);
+    if (uri == null) return;
+    try {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (e) {
+      debugPrint('Failed to open $url: $e');
     }
   }
 
@@ -381,13 +392,54 @@ class _LoginScreenState extends State<LoginScreen> {
                 ],
                 
                 const SizedBox(height: 24),
-                Text(
-                  AppLocalizations.of(context)!.termsOfService,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: const Color(0xFFB2BEC3),
-                    fontSize: 12,
-                  ),
-                  textAlign: TextAlign.center,
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    TextButton(
+                      onPressed: () => _openUrl(
+                        AppLocalizations.of(context)!.privacyPolicyUrl,
+                      ),
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      child: Text(
+                        AppLocalizations.of(context)!.privacyPolicy,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: const Color(0xFF636E72),
+                          fontSize: 12,
+                          decoration: TextDecoration.underline,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      ' • ',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: const Color(0xFFB2BEC3),
+                        fontSize: 12,
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () => _openUrl(
+                        AppLocalizations.of(context)!.termsOfServiceUrl,
+                      ),
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      child: Text(
+                        AppLocalizations.of(context)!.termsOfServiceTitle,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: const Color(0xFF636E72),
+                          fontSize: 12,
+                          decoration: TextDecoration.underline,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 20),
               ],

@@ -218,7 +218,15 @@ class _MyAppState extends State<MyApp> {
                   onLoginSuccess: _onOnboardingComplete,
                 )
               : _currentCategory == null
-                  ? const OnboardingScreen()
+                  ? OnboardingScreen(
+                      onComplete: (category) {
+                        if (mounted) {
+                          setState(() {
+                            _currentCategory = category;
+                          });
+                        }
+                      },
+                    )
                   : HomeScreen(
                       onThemeChanged: _onThemeChanged,
                       onLocaleChanged: _onLocaleChanged,

@@ -110,6 +110,18 @@ abstract class AppLocalizations {
   /// **'Victoires'**
   String get victoriesTitle;
 
+  /// No description provided for @endDayLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Terminer ma journée'**
+  String get endDayLabel;
+
+  /// No description provided for @endDayTooltip.
+  ///
+  /// In fr, this message translates to:
+  /// **'Noter mon humeur et clôturer la journée'**
+  String get endDayTooltip;
+
   /// No description provided for @congratulationsMessage.
   ///
   /// In fr, this message translates to:
@@ -1375,6 +1387,60 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Erreur : {message}'**
   String genericErrorWithMessage(String message);
+
+  /// No description provided for @deleteAccount.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer mon compte'**
+  String get deleteAccount;
+
+  /// No description provided for @deleteAccountWarning.
+  ///
+  /// In fr, this message translates to:
+  /// **'Toutes vos données (arbre, historique, paramètres) seront effacées définitivement. Cette action est irréversible.'**
+  String get deleteAccountWarning;
+
+  /// No description provided for @deleteAccountConfirm.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer définitivement'**
+  String get deleteAccountConfirm;
+
+  /// No description provided for @deleteAccountDone.
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre compte a été supprimé.'**
+  String get deleteAccountDone;
+
+  /// No description provided for @deleteAccountFailedReauth.
+  ///
+  /// In fr, this message translates to:
+  /// **'Merci de vous reconnecter pour confirmer la suppression du compte.'**
+  String get deleteAccountFailedReauth;
+
+  /// No description provided for @privacyPolicy.
+  ///
+  /// In fr, this message translates to:
+  /// **'Politique de confidentialité'**
+  String get privacyPolicy;
+
+  /// No description provided for @termsOfServiceTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Conditions d\'utilisation'**
+  String get termsOfServiceTitle;
+
+  /// No description provided for @privacyPolicyUrl.
+  ///
+  /// In fr, this message translates to:
+  /// **'https://silva-app.github.io/privacy'**
+  String get privacyPolicyUrl;
+
+  /// No description provided for @termsOfServiceUrl.
+  ///
+  /// In fr, this message translates to:
+  /// **'https://silva-app.github.io/terms'**
+  String get termsOfServiceUrl;
 }
 
 class _AppLocalizationsDelegate

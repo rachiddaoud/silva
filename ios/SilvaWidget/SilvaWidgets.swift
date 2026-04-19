@@ -136,7 +136,6 @@ struct TreeWidgetEntryView : View {
                 .font(.caption)
                 .foregroundColor(.gray)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(Color.white)
         }
     }
 }
@@ -147,9 +146,21 @@ struct TreeWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: TreeProvider()) { entry in
             TreeWidgetEntryView(entry: entry)
+                .transparentWidgetContainerIfAvailable()
         }
         .configurationDisplayName("My Silva Tree")
         .description("View the growth of your digital tree.")
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
+    }
+}
+
+private extension View {
+    @ViewBuilder
+    func transparentWidgetContainerIfAvailable() -> some View {
+        if #available(iOSApplicationExtension 17.0, *) {
+            self.containerBackground(.clear, for: .widget)
+        } else {
+            self
+        }
     }
 }

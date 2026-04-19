@@ -15,6 +15,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get victoriesTitle => 'Victories';
 
   @override
+  String get endDayLabel => 'End my day';
+
+  @override
+  String get endDayTooltip => 'Log today\'s mood and finish the day';
+
+  @override
   String congratulationsMessage(int count, String pluralSuffix) {
     return 'Well done! You completed $count victor$pluralSuffix today.';
   }
@@ -764,4 +770,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String genericErrorWithMessage(String message) {
     return 'Error: $message';
   }
+
+  @override
+  String get deleteAccount => 'Delete account';
+
+  @override
+  String get deleteAccountWarning =>
+      'This will permanently erase your tree, history and all of your data. This cannot be undone.';
+
+  @override
+  String get deleteAccountConfirm => 'Delete forever';
+
+  @override
+  String get deleteAccountDone => 'Your account has been deleted.';
+
+  @override
+  String get deleteAccountFailedReauth =>
+      'Please sign in again to confirm account deletion.';
+
+  @override
+  String get privacyPolicy => 'Privacy Policy';
+
+  @override
+  String get termsOfServiceTitle => 'Terms of Service';
+
+  @override
+  String get privacyPolicyUrl => 'https://silva-app.github.io/privacy';
+
+  @override
+  String get termsOfServiceUrl => 'https://silva-app.github.io/terms';
 }

@@ -1,6 +1,8 @@
 {
   "appTitle": "Silva",
   "victoriesTitle": "Victoires",
+  "endDayLabel": "Terminer ma journée",
+  "endDayTooltip": "Noter mon humeur et clôturer la journée",
   "congratulationsMessage": "Bravo ! Vous avez terminé {count} victoire{pluralSuffix} aujourd'hui.",
   "@congratulationsMessage": {
     "placeholders": {
@@ -371,5 +373,14 @@
     "placeholders": {
       "message": { "type": "String" }
     }
-  }
+  },
+  "deleteAccount": "Supprimer mon compte",
+  "deleteAccountWarning": "Toutes vos données (arbre, historique, paramètres) seront effacées définitivement. Cette action est irréversible.",
+  "deleteAccountConfirm": "Supprimer définitivement",
+  "deleteAccountDone": "Votre compte a été supprimé.",
+  "deleteAccountFailedReauth": "Merci de vous reconnecter pour confirmer la suppression du compte.",
+  "privacyPolicy": "Politique de confidentialité",
+  "termsOfServiceTitle": "Conditions d'utilisation",
+  "privacyPolicyUrl": "https://silva-app.github.io/privacy",
+  "termsOfServiceUrl": "https://silva-app.github.io/terms"
 }

@@ -8,6 +8,7 @@ import '../models/victory_repository.dart';
 import '../models/tree/tree_state.dart';
 import '../models/app_category.dart';
 import '../models/tree_resources.dart';
+import 'preferences_service.dart';
 
 class DatabaseService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
@@ -92,6 +93,50 @@ class DatabaseService {
       debugPrint('Error saving day entry: $e');
       rethrow;
     }
+  }
+
+  /// Pushes any locally-modified entries that the cloud copy doesn't have
+  /// yet. An entry is considered "dirty" when its `lastModifiedAt` is newer
+  /// than the per-uid `lastSyncedAt` watermark stored in
+  /// `PreferencesService`. Entries with no `lastModifiedAt` (legacy local
+  /// rows written before Task 10 landed) are uploaded once on the next
+  /// sync, then become quiet on subsequent runs.
+  ///
+  /// Idempotent: re-running with no edits writes nothing. The watermark is
+  /// only advanced after every batched write succeeds, so a partial
+  /// failure leaves us re-trying on next call.
+  Future<void> syncDirtyEntries(String uid, List<DayEntry> entries) async {
+    if (entries.isEmpty) return;
+
+    final lastSyncedAt = await PreferencesService.getLastSyncedAt(uid);
+    final newWatermark = DateTime.now();
+
+    final dirty = entries.where((e) {
+      final modifiedAt = e.lastModifiedAt;
+      if (lastSyncedAt == null) return true;
+      if (modifiedAt == null) return true;
+      return modifiedAt.isAfter(lastSyncedAt);
+    }).toList();
+
+    if (dirty.isEmpty) {
+      await PreferencesService.setLastSyncedAt(uid, newWatermark);
+      return;
+    }
+
+    const int chunkSize = 500;
+    for (int i = 0; i < dirty.length; i += chunkSize) {
+      final batch = _firestore.batch();
+      final end =
+          (i + chunkSize < dirty.length) ? i + chunkSize : dirty.length;
+      for (int j = i; j < end; j++) {
+        final docId = _dateToDocId(dirty[j].date);
+        batch.set(_daysCollection(uid).doc(docId), dirty[j].toJson());
+      }
+      await batch.commit();
+    }
+
+    await PreferencesService.setLastSyncedAt(uid, newWatermark);
+    debugPrint('☁️ Synced ${dirty.length} dirty day entries to Firestore');
   }
 
   // Get history as a stream
@@ -363,6 +408,36 @@ class DatabaseService {
     } catch (e) {
       debugPrint('Error deleting day entry: $e');
       rethrow;
+    }
+  }
+
+  /// Recursively deletes every Firestore document belonging to [uid]:
+  /// the `days` and `tree` subcollections, then the root user document.
+  ///
+  /// Firestore client SDKs have no recursive delete, so we page through
+  /// each subcollection and commit `WriteBatch` chunks of 500 (the
+  /// platform-imposed batch limit). Errors propagate to the caller so
+  /// the UI can decide whether to retry or surface them.
+  Future<void> deleteAllUserData(String uid) async {
+    final daysSnapshot = await _daysCollection(uid).get();
+    await _deleteDocsInBatches(daysSnapshot.docs);
+
+    final treeSnapshot = await _userDoc(uid).collection('tree').get();
+    await _deleteDocsInBatches(treeSnapshot.docs);
+
+    await _userDoc(uid).delete();
+  }
+
+  Future<void> _deleteDocsInBatches(
+      List<QueryDocumentSnapshot> docs) async {
+    const int chunkSize = 500;
+    for (int i = 0; i < docs.length; i += chunkSize) {
+      final batch = _firestore.batch();
+      final end = (i + chunkSize < docs.length) ? i + chunkSize : docs.length;
+      for (int j = i; j < end; j++) {
+        batch.delete(docs[j].reference);
+      }
+      await batch.commit();
     }
   }
 

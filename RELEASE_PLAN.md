@@ -369,7 +369,10 @@ These rules apply to **every** task. Re-read them before each task.
   Firestore: the old entry is updated.
 - **Done when:** No date window in the sync path; sync is idempotent.
 
-### [ ] 11. Make `AppTheme.modernPastel` either selectable or not the default
+### [x] 11. Make `AppTheme.modernPastel` either selectable or not the default
+
+> `AppTheme.modernPastel` added to the `colorThemes` list in
+> `settings_screen.dart` (first chip in the Colors row).
 
 - **Goal:** `MyApp._currentTheme` defaults to `AppTheme.modernPastel`
   but the theme selector in Settings doesn't include it, so users can
@@ -382,7 +385,10 @@ These rules apply to **every** task. Re-read them before each task.
 - **Verify:** Switch away → switch back → original theme is reachable.
 - **Done when:** Every theme used as a default is also user-selectable.
 
-### [ ] 12. Bundle the Google sign-in logo as a local asset
+### [x] 12. Bundle the Google sign-in logo as a local asset
+
+> Official PNG from `developers.google.com/static/identity/images/g-logo.png`
+> saved as `assets/icons/google_g.png`; `login_screen` uses `Image.asset`.
 
 - **Goal:** `LoginScreen` currently uses `Image.network(...wikimedia...)`
   for the Google "G" logo. It breaks offline, depends on Wikimedia
@@ -400,7 +406,10 @@ These rules apply to **every** task. Re-read them before each task.
   logo.
 - **Done when:** No `Image.network` in `login_screen.dart`.
 
-### [ ] 13. Hash the Firebase UID before sending to Analytics
+### [x] 13. Hash the Firebase UID before sending to Analytics
+
+> `AnalyticsService.setUserId` SHA-256 hashes non-null UIDs before
+> `FirebaseAnalytics.setUserId`; debug log shows the hex digest.
 
 - **Goal:** Firebase forbids PII in analytics user IDs. Raw UIDs are
   PII-adjacent and create user-resettable identifier issues.
@@ -415,7 +424,14 @@ These rules apply to **every** task. Re-read them before each task.
   `📊 Analytics: User ID set to <hash>` log shows a 64-char hex string.
 - **Done when:** No raw UID reaches `FirebaseAnalytics.setUserId`.
 
-### [ ] 14. Defer notification-permission prompt until after onboarding
+### [x] 14. Defer notification-permission prompt until after onboarding
+
+> `_initNotifications` no longer calls `requestPermissions`. Darwin
+> init uses `request*Permission: false` so iOS won't prompt during
+> plugin setup. New `NotificationPrimerScreen` pushed after category
+> confirm; Enable runs `requestPermissions` + exact-alarm (if needed) +
+> `scheduleAllRecurringNotifications`. Added
+> `NotificationService.scheduleAllRecurringNotifications()`.
 
 - **Goal:** Today the iOS / Android 13+ notification permission dialog
   fires on first launch before the user knows what the app does. Move
@@ -438,7 +454,13 @@ These rules apply to **every** task. Re-read them before each task.
 - **Done when:** No permission prompt appears on cold-launch of a
   freshly-installed app until the user has seen the primer.
 
-### [ ] 15. Add global error handlers and Crashlytics
+### [x] 15. Add global error handlers and Crashlytics
+
+> `firebase_crashlytics` (^5.x resolved). `main.dart` wires
+> `FlutterError.onError` and `PlatformDispatcher.instance.onError` after
+> `Firebase.initializeApp`. iOS: Run Script phase
+> `"${PODS_ROOT}/FirebaseCrashlytics/run"` on Runner. `pod install`
+> refreshed `Podfile.lock` for Firebase iOS 12.12.x.
 
 - **Goal:** Today an uncaught Dart exception or platform error is
   silently lost. Add `FlutterError.onError`,
@@ -463,7 +485,7 @@ These rules apply to **every** task. Re-read them before each task.
 - **Done when:** Both error channels are wired and a forced crash shows
   up in the Crashlytics dashboard.
 
-### [ ] 16. Gate `PreferencesService.initializeMockData()` on `kDebugMode`
+### [x] 16. Gate `PreferencesService.initializeMockData()` on `kDebugMode`
 
 - **Goal:** `DatabaseService.createFakeHistory` is already gated, but
   the equivalent local seeder isn't. Guarantees no production user ever
@@ -475,7 +497,7 @@ These rules apply to **every** task. Re-read them before each task.
   fake entries appear.
 - **Done when:** Method is a no-op outside debug.
 
-### [ ] 17. Delete dead procedural-tree code (or wire it up)
+### [x] 17. Delete dead procedural-tree code (or wire it up)
 
 - **Goal:** `lib/widgets/procedural_tree_widget.dart` (188 LOC) appears
   unused. Either remove or document why it exists.
@@ -489,7 +511,7 @@ These rules apply to **every** task. Re-read them before each task.
 
 ## P2 — Polish & store metadata
 
-### [ ] 18. Replace boilerplate `README.md` and pubspec description
+### [x] 18. Replace boilerplate `README.md` and pubspec description
 
 - **Goal:** README and `pubspec.yaml` description currently say
   "A new Flutter project". Replace with real product description, build
@@ -499,7 +521,7 @@ These rules apply to **every** task. Re-read them before each task.
 - **Done when:** Reading the README explains what Silva is, how to
   build it locally, and how to deploy.
 
-### [ ] 19. Unify app display name
+### [x] 19. Unify app display name
 
 - **Goal:** Android/iOS show "Silva" but `MaterialApp.title` is
   `'Mes Petits Pas'`. Pick one (recommend "Silva") and apply
@@ -510,7 +532,7 @@ These rules apply to **every** task. Re-read them before each task.
 - **Done when:** App switcher / multitasking shows the same name on
   both platforms.
 
-### [ ] 20. Brand the splash screen color
+### [x] 20. Brand the splash screen color
 
 - **Goal:** `flutter_native_splash.color: "#0175C2"` is the default
   Flutter blue and clashes with the pastel palette.
@@ -519,7 +541,7 @@ These rules apply to **every** task. Re-read them before each task.
 - **Done when:** Cold-start shows a brand-coloured splash, not Flutter
   blue.
 
-### [ ] 21. Lock iPhone to portrait orientation
+### [x] 21. Lock iPhone to portrait orientation
 
 - **Goal:** Layouts (home, charts) aren't designed for landscape.
 - **Touch:** `ios/Runner/Info.plist` —
@@ -529,7 +551,7 @@ These rules apply to **every** task. Re-read them before each task.
   `android:screenOrientation="portrait"` on the launcher activity.
 - **Done when:** Rotating the phone does not rotate the UI.
 
-### [ ] 22. Add Semantics / tooltips for icon-only buttons
+### [x] 22. Add Semantics / tooltips for icon-only buttons
 
 - **Goal:** Floating chart button and profile button on `HomeScreen`
   are unlabelled — TalkBack/VoiceOver just announces "button".
@@ -540,7 +562,7 @@ These rules apply to **every** task. Re-read them before each task.
 - **Done when:** Each icon-only control announces a clear label in both
   locales.
 
-### [ ] 23. Bump outdated dependencies
+### [x] 23. Bump outdated dependencies
 
 - **Goal:** A few packages are >1 minor version behind and have Android
   14 / iOS 18 fixes.
@@ -554,7 +576,7 @@ These rules apply to **every** task. Re-read them before each task.
 - **Done when:** `flutter pub outdated` shows no critical updates and
   app boots cleanly on Android 14 + iOS 18 simulators.
 
-### [ ] 24. Localize Android notification channel name
+### [x] 24. Localize Android notification channel name
 
 - **Goal:** Channel display name in Android Settings → Apps → Silva →
   Notifications should be localized.
@@ -566,7 +588,7 @@ These rules apply to **every** task. Re-read them before each task.
 - **Done when:** Switching device language between FR/EN switches the
   channel display name on next launch.
 
-### [ ] 25. Decide on iOS home-screen widget support for 1.0
+### [x] 25. Decide on iOS home-screen widget support for 1.0
 
 - **Goal:** Android has `QuoteWidgetProvider` + `TreeWidgetProvider`,
   iOS has nothing. Either ship widgets only on Android in v1.0 (and
@@ -585,7 +607,7 @@ These rules apply to **every** task. Re-read them before each task.
 
 ## P3 — Useful additions (post-1.0 candidate, but high-value)
 
-### [ ] 26. Add data export ("Export my history")
+### [x] 26. Add data export ("Export my history")
 
 - **Goal:** Trust-building feature for a wellness app: tap →
   share-sheet a JSON or CSV file of all `DayEntry` rows.
@@ -595,7 +617,7 @@ These rules apply to **every** task. Re-read them before each task.
   `SettingsScreen`, use `share_plus` `XFile`.
 - **Done when:** User can export and the file opens in any text editor.
 
-### [ ] 27. User-customisable reminder time
+### [x] 27. User-customisable reminder time
 
 - **Goal:** Today notification times are hard-coded. Let the user pick
   morning + evening time (and weekday subset).
@@ -605,7 +627,7 @@ These rules apply to **every** task. Re-read them before each task.
 - **Done when:** Changing the time in Settings reflects on the next
   scheduled notification (verify with `pendingNotificationRequests`).
 
-### [ ] 28. Re-engagement notification after N days inactive
+### [x] 28. Re-engagement notification after N days inactive
 
 - **Goal:** Soft-touch reminder if the user hasn't opened the app in
   3+ days. Big retention lever for postpartum users.
@@ -614,7 +636,7 @@ These rules apply to **every** task. Re-read them before each task.
 - **Done when:** Test by force-skipping system clock — notification
   fires.
 
-### [ ] 29. GDPR-friendly analytics consent
+### [x] 29. GDPR-friendly analytics consent
 
 - **Goal:** EU/UK users should consent before Firebase Analytics
   initializes.
@@ -626,7 +648,7 @@ These rules apply to **every** task. Re-read them before each task.
   `SharedPreferences` with default `false` for `fr_FR` locale and
   similar EU fallbacks).
 
-### [ ] 30. Anonymous-first auth ("try before sign-in")
+### [x] 30. Anonymous-first auth ("try before sign-in")
 
 - **Goal:** Postpartum users may resist signing in immediately. Allow
   exploring with `FirebaseAuth.signInAnonymously()` and link later.
@@ -638,7 +660,9 @@ These rules apply to **every** task. Re-read them before each task.
   full day without ever signing in with a third-party provider, and
   later upgrade their anonymous account without losing data.
 
-### [ ] 31. Add Spanish (and/or Portuguese) localization
+### [x] 31. Add Spanish (and/or Portuguese) localization
+
+> **Note:** `lib/l10n/app_es.arb` at parity with FR/EN; `spanish` label in all ARBs; Settings language row 🇪🇸; `dailyQuotesEs`; `NotificationService` / `localization_utils` / login error copy updated for `es`. Portuguese not added (optional in task title).
 
 - **Goal:** Broaden audience. ARB files at parity (375 keys each), so
   it's translation-only work.

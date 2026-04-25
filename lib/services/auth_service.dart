@@ -133,6 +133,42 @@ class AuthService {
     }
   }
 
+  /// Guest mode: Firebase anonymous auth. [linkWithGoogleForCurrentUser] keeps the same UID.
+  Future<UserCredential> signInAnonymously() async {
+    final cred = await _auth.signInAnonymously();
+    final user = cred.user;
+    if (user != null) {
+      final dbService = DatabaseService();
+      await dbService.createFakeHistory(user.uid);
+      await dbService.ensureYesterdayExists(user.uid);
+    }
+    return cred;
+  }
+
+  /// Links the current anonymous user to Google (UID unchanged; data preserved).
+  Future<UserCredential> linkWithGoogleForCurrentUser() async {
+    final user = _auth.currentUser;
+    if (user == null || !user.isAnonymous) {
+      throw FirebaseAuthException(
+        code: 'invalid-user',
+        message: 'No anonymous user to link.',
+      );
+    }
+    await initializeGoogleSignIn();
+    final GoogleSignInAccount googleUser =
+        await GoogleSignIn.instance.authenticate();
+    final GoogleSignInAuthentication googleAuth = googleUser.authentication;
+    final String? idToken = googleAuth.idToken;
+    if (idToken == null || idToken.isEmpty) {
+      throw FirebaseAuthException(
+        code: 'invalid-credential',
+        message: 'Google sign-in returned no ID token.',
+      );
+    }
+    final credential = GoogleAuthProvider.credential(idToken: idToken);
+    return user.linkWithCredential(credential);
+  }
+
   String _generateNonce([int length = 32]) {
     const charset = '0123456789ABCDEFGHIJKLMNOPQRSTUVXYZabcdefghijklmnopqrstuvwxyz-._';
     final random = Random.secure();

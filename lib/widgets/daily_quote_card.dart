@@ -64,9 +64,11 @@ class _DailyQuoteCardState extends State<DailyQuoteCard> {
       await file.writeAsBytes(pngBytes);
 
       if (!mounted) return;
-      await Share.shareXFiles(
-        [XFile(file.path)],
-        text: AppLocalizations.of(context)!.shareThoughtText,
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(file.path)],
+          text: AppLocalizations.of(context)!.shareThoughtText,
+        ),
       );
     } catch (e) {
       debugPrint('Error sharing image: $e');

@@ -76,6 +76,15 @@ class _DayCompletionScreenState extends State<DayCompletionScreen> {
         "Every victory counts",
         "I took care of myself today",
       ];
+    } else if (locale == 'es') {
+      _placeholderSuggestions = [
+        "Es duro pero aguanté",
+        "Hoy hice lo que pude",
+        "Poco a poco, día a día",
+        "Estoy orgullosa de mis pequeños pasos",
+        "Cada victoria cuenta",
+        "Hoy me cuidé",
+      ];
     } else {
       _placeholderSuggestions = [
         "C'est dur mais j'ai tenu",
@@ -170,7 +179,7 @@ class _DayCompletionScreenState extends State<DayCompletionScreen> {
     return widget.victories.where((v) => v.isAccomplished).toList();
   }
 
-  void _shareDay() {
+  void _shareDay() async {
     if (selectedEmotion == null) return;
 
     // Track share initiated
@@ -206,7 +215,7 @@ ${comment.isNotEmpty ? '💬 $comment' : ''}
 #MesPetitsPas #PostPartum
 ''';
 
-    Share.share(shareText);
+    await SharePlus.instance.share(ShareParams(text: shareText));
   }
 
   String _formatDate(DateTime date) {

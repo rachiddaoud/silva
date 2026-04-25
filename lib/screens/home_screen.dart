@@ -1,3 +1,5 @@
+import 'dart:ui' show PlatformDispatcher;
+
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import '../models/victory_card.dart';
@@ -22,6 +24,7 @@ import '../services/analytics_service.dart';
 import '../app_navigator.dart';
 import '../utils/quotes_data.dart';
 import '../l10n/app_localizations.dart';
+import '../utils/region_utils.dart';
 
 class HomeScreen extends StatefulWidget {
   final AppTheme currentTheme;
@@ -54,6 +57,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   /// re-opening every time the app is resumed.
   String? _yesterdayPromptDismissedFor;
 
+  bool _analyticsConsentScheduled = false;
 
   @override
   void initState() {
@@ -69,6 +73,44 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
     _refreshMorningNotification();
     // Track screen view
     AnalyticsService.instance.logScreenView(screenName: 'home');
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _maybeShowAnalyticsConsent();
+    });
+  }
+
+  Future<void> _maybeShowAnalyticsConsent() async {
+    if (_analyticsConsentScheduled) return;
+    if (!mounted) return;
+    final consent = await PreferencesService.getAnalyticsConsent();
+    final cc = PlatformDispatcher.instance.locale.countryCode;
+    if (!isEuOrEeaCountryCode(cc)) return;
+    if (consent != null) return;
+    _analyticsConsentScheduled = true;
+    if (!mounted) return;
+    final l10n = AppLocalizations.of(context)!;
+    final result = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.analyticsConsentTitle),
+        content: SingleChildScrollView(
+          child: Text(l10n.analyticsConsentBody),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(l10n.analyticsConsentDecline),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(l10n.analyticsConsentAccept),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || result == null) return;
+    await PreferencesService.setAnalyticsConsent(result);
+    await AnalyticsService.instance.setAnalyticsCollectionEnabled(result);
   }
 
   @override
@@ -735,7 +777,10 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           Positioned(
             top: MediaQuery.of(context).padding.top + 8,
             left: 16,
-            child: GestureDetector(
+            child: Semantics(
+              label: AppLocalizations.of(context)!.statsTooltip,
+              button: true,
+              child: GestureDetector(
               onTap: () {
                 Navigator.of(context).push(
                   MaterialPageRoute(
@@ -763,12 +808,16 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 ),
               ),
             ),
+            ),
           ),
           // Floating profile button
           Positioned(
             top: MediaQuery.of(context).padding.top + 8,
             right: 16,
-            child: GestureDetector(
+            child: Semantics(
+              label: AppLocalizations.of(context)!.settingsTooltip,
+              button: true,
+              child: GestureDetector(
               onTap: _navigateToSettings,
               child: Container(
                 decoration: BoxDecoration(
@@ -785,6 +834,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                 padding: const EdgeInsets.all(12),
                 child: _buildProfileImage(theme),
               ),
+            ),
             ),
           ),
         ],

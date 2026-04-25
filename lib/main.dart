@@ -1,3 +1,6 @@
+import 'dart:ui' show PlatformDispatcher;
+
+import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'screens/home_screen.dart';
@@ -18,14 +21,22 @@ import 'services/auth_service.dart';
 import 'services/tree_progression_service.dart';
 import 'package:home_widget/home_widget.dart' as hw;
 import 'services/home_widget_service.dart';
+import 'utils/region_utils.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
-  // Initialize analytics service
+
+  FlutterError.onError = FirebaseCrashlytics.instance.recordFlutterFatalError;
+  PlatformDispatcher.instance.onError = (error, stack) {
+    FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
+    return true;
+  };
+
   await AnalyticsService.instance.init();
+  await _syncAnalyticsConsentOnStartup();
   // Initialize HomeWidget with app group ID
   await hw.HomeWidget.setAppGroupId(HomeWidgetService.appGroupId);
   // Warm up GoogleSignIn once so the login button is responsive.
@@ -37,6 +48,17 @@ void main() async {
   runApp(const MyApp());
 }
 
+Future<void> _syncAnalyticsConsentOnStartup() async {
+  final consent = await PreferencesService.getAnalyticsConsent();
+  final country = PlatformDispatcher.instance.locale.countryCode;
+  final eu = isEuOrEeaCountryCode(country);
+  if (consent == false || (consent == null && eu)) {
+    await AnalyticsService.instance.setAnalyticsCollectionEnabled(false);
+  } else {
+    await AnalyticsService.instance.setAnalyticsCollectionEnabled(true);
+  }
+}
+
 class MyApp extends StatefulWidget {
   const MyApp({super.key});
 
@@ -44,7 +66,7 @@ class MyApp extends StatefulWidget {
   State<MyApp> createState() => _MyAppState();
 }
 
-class _MyAppState extends State<MyApp> {
+class _MyAppState extends State<MyApp> with WidgetsBindingObserver {
   AppTheme _currentTheme = AppTheme.modernPastel;
   bool _isOnboardingComplete = false;
   bool _isLoading = true;
@@ -54,7 +76,23 @@ class _MyAppState extends State<MyApp> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _initializeApp();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused) {
+      NotificationService.scheduleReengagementNotification();
+    } else if (state == AppLifecycleState.resumed) {
+      NotificationService.cancelReengagementNotification();
+    }
   }
 
   Future<void> _initializeApp() async {
@@ -142,23 +180,19 @@ class _MyAppState extends State<MyApp> {
 
   Future<void> _initNotifications() async {
     await NotificationService.initialize();
-    // Request permissions might show a dialog, so maybe do this later or check if already granted
-    // For now, we keep the original flow but non-blocking for the main UI
-    final permissionGranted = await NotificationService.requestPermissions();
-    debugPrint('🔔 Notification permissions granted: $permissionGranted');
-    
-    // Check and request exact alarm permission (Android 12+)
+
+    // Notification *runtime* permission is requested from
+    // [NotificationPrimerScreen] after onboarding (or never on cold launch
+    // before that). Still try exact-alarm + schedules so returning users
+    // who already granted OS permission keep working.
     final canScheduleExact = await NotificationService.canScheduleExactAlarms();
     if (!canScheduleExact) {
       debugPrint('⚠️ Exact alarms not allowed, requesting permission...');
       await NotificationService.requestExactAlarmPermission();
     }
-    
-    await NotificationService.scheduleDailyNotification();
-    await NotificationService.scheduleMorningNotification();
-    await NotificationService.scheduleDayReminders();
-    
-    // Debug: Print all pending notifications
+
+    await NotificationService.scheduleAllRecurringNotifications();
+
     await NotificationService.debugPrintPendingNotifications();
   }
 
@@ -196,7 +230,7 @@ class _MyAppState extends State<MyApp> {
     
     return MaterialApp(
       navigatorKey: navigatorKey,
-      title: 'Mes Petits Pas',
+      title: 'Silva',
       theme: themeConfig.toThemeData(),
       localizationsDelegates: const [
         AppLocalizations.delegate,

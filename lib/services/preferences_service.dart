@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:math';
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/theme_config.dart';
 import '../models/app_category.dart';
@@ -123,6 +124,8 @@ class PreferencesService {
 
   // Initialiser les données mock d'une semaine (seulement si l'historique est vide)
   static Future<void> initializeMockData() async {
+    if (!kDebugMode) return;
+
     final history = await getHistory();
     if (history.isNotEmpty) return; // Ne pas écraser les données existantes
 
@@ -524,6 +527,50 @@ class PreferencesService {
       '$_lastSyncedAtKeyPrefix$uid',
       when.toIso8601String(),
     );
+  }
+
+  static const String _morningReminderMinKey = 'morning_reminder_minutes_from_midnight';
+  static const String _eveningReminderMinKey = 'evening_reminder_minutes_from_midnight';
+
+  /// Minutes since midnight for the morning quote notification (default 9:00).
+  static Future<int> getMorningReminderMinutesFromMidnight() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getInt(_morningReminderMinKey) ?? (9 * 60);
+  }
+
+  static Future<void> setMorningReminderMinutesFromMidnight(int value) async {
+    final prefs = await SharedPreferences.getInstance();
+    final clamped = value.clamp(0, 24 * 60 - 1);
+    await prefs.setInt(_morningReminderMinKey, clamped);
+  }
+
+  /// Minutes since midnight for the evening "finish day" reminder (default 22:00).
+  static Future<int> getEveningReminderMinutesFromMidnight() async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getInt(_eveningReminderMinKey) ?? (22 * 60);
+  }
+
+  static Future<void> setEveningReminderMinutesFromMidnight(int value) async {
+    final prefs = await SharedPreferences.getInstance();
+    final clamped = value.clamp(0, 24 * 60 - 1);
+    await prefs.setInt(_eveningReminderMinKey, clamped);
+  }
+
+  /// `null` if the user has never answered the consent prompt; otherwise granted/denied.
+  static Future<bool?> getAnalyticsConsent() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!prefs.containsKey('analytics_consent')) return null;
+    return prefs.getBool('analytics_consent');
+  }
+
+  static Future<void> setAnalyticsConsent(bool granted) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('analytics_consent', granted);
+  }
+
+  static Future<String> exportHistoryAsJsonString() async {
+    final history = await getHistory();
+    return jsonEncode(history.map((e) => e.toJson()).toList());
   }
 
   /// Wipes every preference key this app owns.

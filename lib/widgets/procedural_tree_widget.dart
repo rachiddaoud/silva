@@ -8,7 +8,10 @@ import 'package:silva/models/tree/tree_state.dart';
 import 'package:silva/services/tree_service.dart';
 import 'package:silva/painting/tree_painter.dart';
 
-/// Widget to display the procedural tree
+/// Renders the procedural (canvas-drawn) tree used on the home screen.
+///
+/// Wired from [HomeTreeWidget] (`lib/widgets/home_tree_widget.dart`) — not dead
+/// code; kept as a separate widget for painter/controller lifecycle.
 class ProceduralTreeWidget extends StatefulWidget {
   final double size;
   final double growthLevel;

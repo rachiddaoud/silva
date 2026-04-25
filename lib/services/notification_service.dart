@@ -12,6 +12,7 @@ import '../models/emotion.dart';
 import '../utils/quotes_data.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/app_localizations_en.dart';
+import '../l10n/app_localizations_es.dart';
 import '../l10n/app_localizations_fr.dart';
 import '../utils/localization_utils.dart';
 import 'analytics_service.dart';
@@ -20,6 +21,9 @@ class NotificationService {
   static final FlutterLocalNotificationsPlugin _notifications =
       FlutterLocalNotificationsPlugin();
   static const platform = MethodChannel('com.silva/notifications');
+
+  /// Fires ~3 days after last background; cancelled when user returns.
+  static const int _reengagementNotificationId = 776;
   
   // Callback pour gérer la navigation depuis la notification
   static VoidCallback? onNotificationTappedCallback;
@@ -39,10 +43,25 @@ class NotificationService {
     return localeCode ?? 'fr'; // Default to French
   }
 
+  /// Fallback when [PreferencesService.getUserName] is null — fits each locale’s greeting style.
+  static String _defaultNameForLocale(String localeCode) {
+    switch (localeCode) {
+      case 'en':
+        return 'you';
+      case 'es':
+        return 'Amiga';
+      default:
+        return 'vous';
+    }
+  }
+
   // Create appropriate AppLocalizations instance
   static AppLocalizations _getLocalizations(String localeCode) {
     if (localeCode == 'en') {
       return AppLocalizationsEn();
+    }
+    if (localeCode == 'es') {
+      return AppLocalizationsEs();
     }
     return AppLocalizationsFr();
   }
@@ -99,14 +118,14 @@ class NotificationService {
 
     const androidSettings = AndroidInitializationSettings('@mipmap/ic_launcher');
     const iosSettings = DarwinInitializationSettings(
-      requestAlertPermission: true,
-      requestBadgePermission: true,
-      requestSoundPermission: true,
+      requestAlertPermission: false,
+      requestBadgePermission: false,
+      requestSoundPermission: false,
     );
     const macosSettings = DarwinInitializationSettings(
-      requestAlertPermission: true,
-      requestBadgePermission: true,
-      requestSoundPermission: true,
+      requestAlertPermission: false,
+      requestBadgePermission: false,
+      requestSoundPermission: false,
     );
 
     const initSettings = InitializationSettings(
@@ -126,54 +145,53 @@ class NotificationService {
         AndroidFlutterLocalNotificationsPlugin>();
     
     if (androidPlugin != null) {
-      // Daily reminder channel (evening notification)
+      final localeCode = await PreferencesService.getLocale() ?? 'fr';
+      final l10n = _getLocalizations(localeCode);
+
       await androidPlugin.createNotificationChannel(
-        const AndroidNotificationChannel(
+        AndroidNotificationChannel(
           'daily_reminder',
-          'Daily reminder',
-          description: 'Reminder to finish the day at 10 PM',
+          l10n.notifChannelDailyName,
+          description: l10n.notifChannelDailyDescription,
           importance: Importance.high,
           playSound: true,
           enableVibration: true,
         ),
       );
-      
-      // Morning quote channel
+
       await androidPlugin.createNotificationChannel(
-        const AndroidNotificationChannel(
+        AndroidNotificationChannel(
           'morning_quote',
-          'Morning quote',
-          description: 'Quote of the day at 9 AM',
+          l10n.notifChannelMorningName,
+          description: l10n.notifChannelMorningDescription,
           importance: Importance.high,
           playSound: true,
           enableVibration: true,
         ),
       );
-      
-      // Day reminder channel
+
       await androidPlugin.createNotificationChannel(
-        const AndroidNotificationChannel(
+        AndroidNotificationChannel(
           'day_reminder',
-          'Day reminder',
-          description: 'Reminders for daily actions',
+          l10n.notifChannelDayReminderName,
+          description: l10n.notifChannelDayReminderDescription,
           importance: Importance.high,
           playSound: true,
           enableVibration: true,
         ),
       );
-      
-      // Test channel
+
       await androidPlugin.createNotificationChannel(
-        const AndroidNotificationChannel(
+        AndroidNotificationChannel(
           'test_channel',
-          'Test Channel',
-          description: 'Channel for testing scheduled notifications',
+          l10n.notifChannelTestName,
+          description: l10n.notifChannelTestDescription,
           importance: Importance.max,
           playSound: true,
           enableVibration: true,
         ),
       );
-      
+
       debugPrint('✅ Android notification channels created');
     }
 
@@ -198,7 +216,14 @@ class NotificationService {
         AnalyticsParams.campaign: notificationType.isNotEmpty ? notificationType : 'unknown',
       },
     );
-    
+
+    if (notificationId == _reengagementNotificationId) {
+      if (navigator != null) {
+        navigator.popUntil((route) => route.isFirst);
+      }
+      return;
+    }
+
     // Gérer les actions des notifications de rappel de la journée
     final isDayReminder = notificationId == 2 || 
                          notificationId == 3 || 
@@ -310,6 +335,16 @@ class NotificationService {
     return (android ?? false) || (ios ?? false);
   }
 
+  /// Morning quote, evening reminder, and in-day reminders — gated by
+  /// [PreferencesService.areNotificationsEnabled]. Safe to call on every
+  /// launch once the plugin is initialized (and after OS permission is
+  /// granted, if applicable).
+  static Future<void> scheduleAllRecurringNotifications() async {
+    await scheduleDailyNotification();
+    await scheduleMorningNotification();
+    await scheduleDayReminders();
+  }
+
   static Future<void> scheduleDailyNotification() async {
     final enabled = await PreferencesService.areNotificationsEnabled();
     if (!enabled) {
@@ -325,22 +360,24 @@ class NotificationService {
     
     // Get user name
     final userName = await PreferencesService.getUserName();
-    final name = userName ?? (localeCode == 'en' ? 'you' : 'vous');
+    final name = userName ?? _defaultNameForLocale(localeCode);
     
     // Format message
     final title = l10n.notifFinishDay;
     final body = l10n.notifFinishDayBody(name);
 
+    final when = await _nextEveningReminderTime();
+
     await _notifications.zonedSchedule(
       0,
       title,
       body,
-      _nextInstanceOf22PM(),
+      when,
       NotificationDetails(
         android: AndroidNotificationDetails(
-         'daily_reminder',
-          localeCode == 'en' ? 'Daily reminder' : 'Rappel quotidien',
-          channelDescription: localeCode == 'en' ? 'Reminder to finish the day at 10 PM' : 'Rappel pour terminer la journée à 22h',
+          'daily_reminder',
+          l10n.notifChannelDailyName,
+          channelDescription: l10n.notifChannelDailyDescription,
           importance: Importance.high,
           priority: Priority.high,
           actions: [
@@ -364,19 +401,23 @@ class NotificationService {
       matchDateTimeComponents: DateTimeComponents.time,
       payload: _eveningNotificationType,
     );
-    
-    debugPrint('✅ Scheduled daily notification for ${_nextInstanceOf22PM()}');
+
+    debugPrint('✅ Scheduled daily notification for $when');
   }
 
-  static tz.TZDateTime _nextInstanceOf22PM() {
+  static Future<tz.TZDateTime> _nextEveningReminderTime() async {
+    final mins =
+        await PreferencesService.getEveningReminderMinutesFromMidnight();
+    final h = mins ~/ 60;
+    final min = mins % 60;
     final now = tz.TZDateTime.now(tz.local);
     var scheduledDate = tz.TZDateTime(
       tz.local,
       now.year,
       now.month,
       now.day,
-      22,
-      0,
+      h,
+      min,
     );
 
     if (scheduledDate.isBefore(now)) {
@@ -403,10 +444,9 @@ class NotificationService {
     
     // Get user name
     final userName = await PreferencesService.getUserName();
-    final name = userName ?? (localeCode == 'en' ? 'you' : 'vous');
+    final name = userName ?? _defaultNameForLocale(localeCode);
     
-    // Calculate schedule time
-    final scheduledDate = _nextInstanceOf9AM();
+    final scheduledDate = await _nextMorningReminderTime();
 
     // Get quote of the day for that date
     final quote = await _getCurrentQuote(targetDate: scheduledDate);
@@ -423,8 +463,8 @@ class NotificationService {
       NotificationDetails(
         android: AndroidNotificationDetails(
           'morning_quote',
-          localeCode == 'en' ? 'Morning quote' : 'Citation du matin',
-          channelDescription: localeCode == 'en' ? 'Quote of the day at 9 AM' : 'Citation du jour à 9h du matin',
+          l10n.notifChannelMorningName,
+          channelDescription: l10n.notifChannelMorningDescription,
           importance: Importance.high,
           priority: Priority.high,
         ),
@@ -444,15 +484,19 @@ class NotificationService {
     debugPrint('✅ Scheduled morning notification for $scheduledDate');
   }
 
-  static tz.TZDateTime _nextInstanceOf9AM() {
+  static Future<tz.TZDateTime> _nextMorningReminderTime() async {
+    final mins =
+        await PreferencesService.getMorningReminderMinutesFromMidnight();
+    final h = mins ~/ 60;
+    final min = mins % 60;
     final now = tz.TZDateTime.now(tz.local);
     var scheduledDate = tz.TZDateTime(
       tz.local,
       now.year,
       now.month,
       now.day,
-      9,
-      0,
+      h,
+      min,
     );
 
     if (scheduledDate.isBefore(now)) {
@@ -489,7 +533,7 @@ class NotificationService {
 
     final random = Random();
     final userName = await PreferencesService.getUserName();
-    final name = userName ?? (localeCode == 'en' ? 'you' : 'vous');
+    final name = userName ?? _defaultNameForLocale(localeCode);
 
     // First notification at 12 PM
     final selectedVictory1 = unaccomplishedVictories[random.nextInt(unaccomplishedVictories.length)];
@@ -503,8 +547,8 @@ class NotificationService {
       NotificationDetails(
         android: AndroidNotificationDetails(
           'day_reminder',
-          localeCode == 'en' ? 'Day reminder' : 'Rappel de la journée',
-          channelDescription: localeCode == 'en' ? 'Reminders for daily actions' : 'Rappels pour les actions de la journée',
+          l10n.notifChannelDayReminderName,
+          channelDescription: l10n.notifChannelDayReminderDescription,
           importance: Importance.high,
           priority: Priority.high,
           actions: [
@@ -546,8 +590,8 @@ class NotificationService {
       NotificationDetails(
         android: AndroidNotificationDetails(
           'day_reminder',
-          localeCode == 'en' ? 'Day reminder' : 'Rappel de la journée',
-          channelDescription: localeCode == 'en' ? 'Reminders for daily actions' : 'Rappels pour les actions de la journée',
+          l10n.notifChannelDayReminderName,
+          channelDescription: l10n.notifChannelDayReminderDescription,
           importance: Importance.high,
           priority: Priority.high,
           actions: [
@@ -623,7 +667,7 @@ class NotificationService {
     
     // Get user name
     final userName = await PreferencesService.getUserName();
-    final name = userName ?? (localeCode == 'en' ? 'you' : 'vous');
+    final name = userName ?? _defaultNameForLocale(localeCode);
     
     // Get quote of the day
     final quote = await _getCurrentQuote();
@@ -658,8 +702,8 @@ class NotificationService {
       NotificationDetails(
         android: AndroidNotificationDetails(
           'morning_quote',
-          localeCode == 'en' ? 'Morning quote' : 'Citation du matin',
-          channelDescription: localeCode == 'en' ? 'Quote of the day at 9 AM' : 'Citation du jour à 9h du matin',
+          l10n.notifChannelMorningName,
+          channelDescription: l10n.notifChannelMorningDescription,
           importance: Importance.high,
           priority: Priority.high,
         ),
@@ -683,8 +727,8 @@ class NotificationService {
       NotificationDetails(
         android: AndroidNotificationDetails(
           'day_reminder',
-          localeCode == 'en' ? 'Day reminder' : 'Rappel de la journée',
-          channelDescription: localeCode == 'en' ? 'Reminders for daily actions' : 'Rappels pour les actions de la journée',
+          l10n.notifChannelDayReminderName,
+          channelDescription: l10n.notifChannelDayReminderDescription,
           importance: Importance.high,
           priority: Priority.high,
           actions: [
@@ -716,8 +760,8 @@ class NotificationService {
       NotificationDetails(
         android: AndroidNotificationDetails(
           'day_reminder',
-          localeCode == 'en' ? 'Day reminder' : 'Rappel de la journée',
-          channelDescription: localeCode == 'en' ? 'Reminders for daily actions' : 'Rappels pour les actions de la journée',
+          l10n.notifChannelDayReminderName,
+          channelDescription: l10n.notifChannelDayReminderDescription,
           importance: Importance.high,
           priority: Priority.high,
           actions: [
@@ -749,8 +793,8 @@ class NotificationService {
       NotificationDetails(
         android: AndroidNotificationDetails(
           'daily_reminder',
-          localeCode == 'en' ? 'Daily reminder' : 'Rappel quotidien',
-          channelDescription: localeCode == 'en' ? 'Reminder to finish the day at 10 PM' : 'Rappel pour terminer la journée à 22h',
+          l10n.notifChannelDailyName,
+          channelDescription: l10n.notifChannelDailyDescription,
           importance: Importance.high,
           priority: Priority.high,
           actions: [
@@ -813,6 +857,44 @@ class NotificationService {
     }
     
     return true; // iOS or other platforms
+  }
+
+  static Future<void> scheduleReengagementNotification() async {
+    final enabled = await PreferencesService.areNotificationsEnabled();
+    if (!enabled) return;
+
+    await cancelReengagementNotification();
+    final localeCode = await _getLocaleCode();
+    final l10n = _getLocalizations(localeCode);
+    final when = tz.TZDateTime.now(tz.local).add(const Duration(days: 3));
+
+    await _notifications.zonedSchedule(
+      _reengagementNotificationId,
+      l10n.reengagementTitle,
+      l10n.reengagementBody,
+      when,
+      NotificationDetails(
+        android: AndroidNotificationDetails(
+          'daily_reminder',
+          l10n.notifChannelDailyName,
+          channelDescription: l10n.notifChannelDailyDescription,
+          importance: Importance.defaultImportance,
+          priority: Priority.defaultPriority,
+        ),
+        iOS: const DarwinNotificationDetails(
+          presentAlert: true,
+          presentBadge: true,
+          presentSound: true,
+        ),
+      ),
+      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+      uiLocalNotificationDateInterpretation:
+          UILocalNotificationDateInterpretation.absoluteTime,
+    );
+  }
+
+  static Future<void> cancelReengagementNotification() async {
+    await _notifications.cancel(_reengagementNotificationId);
   }
 
   /// Debug method to test scheduled notifications - schedules one for 1 minute from now

@@ -1,0 +1,417 @@
+{
+  "appTitle": "Silva",
+  "victoriesTitle": "Victorias",
+  "endDayLabel": "Terminar mi día",
+  "endDayTooltip": "Registrar mi estado de ánimo y cerrar el día",
+  "statsTooltip": "Gráficos y tendencias",
+  "settingsTooltip": "Ajustes y perfil",
+  "notifChannelDailyName": "Recordatorio diario",
+  "notifChannelDailyDescription": "Recordatorio nocturno para terminar el día",
+  "notifChannelMorningName": "Cita matutina",
+  "notifChannelMorningDescription": "Cita del día por la mañana",
+  "notifChannelDayReminderName": "Recordatorio del día",
+  "notifChannelDayReminderDescription": "Recordatorios para las pequeñas victorias del día",
+  "notifChannelTestName": "Notificaciones de prueba",
+  "notifChannelTestDescription": "Canal para notificaciones de prueba",
+  "exportHistory": "Exportar mi historial",
+  "exportHistorySubtitle": "Compartir un archivo JSON con tus entradas",
+  "exportHistoryDone": "Historial exportado",
+  "reminderTimesTitle": "Horarios de recordatorios",
+  "morningReminderTime": "Cita matutina",
+  "eveningReminderTime": "Recordatorio nocturno",
+  "reengagementTitle": "Te echamos de menos",
+  "reengagementBody": "Abre Silva cuando puedas: tu árbol te espera.",
+  "analyticsConsentTitle": "Estadísticas",
+  "analyticsConsentBody": "¿Ayudar a mejorar Silva con estadísticas de uso anónimas? Puedes cambiarlo en Ajustes.",
+  "analyticsConsentAccept": "Aceptar",
+  "analyticsConsentDecline": "Rechazar",
+  "continueWithoutAccount": "Continuar sin cuenta",
+  "linkAccountTitle": "Guardar mis datos",
+  "linkAccountSubtitle": "Inicia sesión con Google o Apple para sincronizar tus dispositivos.",
+  "linkAccountButton": "Vincular cuenta",
+  "congratulationsMessage": "¡Enhorabuena! Hoy completaste {count} victoria{pluralSuffix}.",
+  "@congratulationsMessage": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "pluralSuffix": {
+        "type": "String"
+      }
+    }
+  },
+  "settingsTitle": "Ajustes",
+  "chooseTheme": "Elegir un tema",
+  "colors": "Colores",
+  "seasons": "Estaciones",
+  "dark": "Oscuro",
+  "notifications": "Notificaciones",
+  "active": "Activas",
+  "inactive": "Desactivadas",
+  "testNotifications": "Notificaciones de prueba",
+  "sendTest": "Enviar una prueba",
+  "about": "Acerca de",
+  "logout": "Cerrar sesión",
+  "logoutConfirmation": "¿Seguro que quieres cerrar sesión?",
+  "cancel": "Cancelar",
+  "close": "Cerrar",
+  "aboutDescription": "Una app para acompañarte en el posparto. Cada pequeño paso cuenta.",
+  "victoryWater": "Bebí un vaso grande de agua",
+  "victoryShower": "Me duché",
+  "victoryHelp": "Pedí ayuda",
+  "victoryMeal": "Comí un plato caliente",
+  "victoryBreathe": "Respiré 1 minuto",
+  "victoryBaby": "Dejé al bebé 5 min",
+  "victoryNo": "Dije \"No\"",
+  "victorySmile": "Sonreí",
+  "victorySun": "Vi el sol 5 min",
+  "victoryReminderWater": "beber un vaso grande de agua",
+  "victoryReminderShower": "ducharte",
+  "victoryReminderHelp": "pedir ayuda",
+  "victoryReminderMeal": "comer un plato caliente",
+  "victoryReminderBreathe": "respirar 1 minuto",
+  "victoryReminderBaby": "dejar al bebé 5 min",
+  "victoryReminderNo": "decir \"No\"",
+  "victoryReminderSmile": "sonreír",
+  "victoryReminderSun": "ver el sol 5 min",
+  "victoryVitamins": "Tomé mis vitaminas",
+  "victoryWater2L": "Bebí 2 L de agua",
+  "victoryLegs": "Elevé las piernas",
+  "victoryBelly": "Hidraté mi barriga",
+  "victoryTalkBaby": "Hablé con el bebé",
+  "victoryWalk15": "Paseo corto (15 min)",
+  "victoryBreastfeed": "Di el pecho/di el biberón con calma",
+  "victorySleepBaby": "Dormí cuando dormía el bebé",
+  "victoryScreens": "Pausa de pantallas (1 h)",
+  "victoryRead": "Leí 10 páginas",
+  "victoryTidy": "Ordené una habitación",
+  "victoryMeditate": "Medité",
+  "victoryCallFriend": "Llamé a un amigo o amiga",
+  "victorySnack": "Preparé un snack saludable",
+  "victoryResting": "Descansé",
+  "victoryDeepBreath": "Respiré hondo",
+  "victoryBreak": "Hice una pausa",
+  "victoryExercise": "Hice ejercicio",
+  "victoryMeTime": "Tomé un momento para mí",
+  "victoryReminderVitamins": "tomar tus vitaminas",
+  "victoryReminderWater2L": "beber 2 L de agua",
+  "victoryReminderLegs": "elevar las piernas",
+  "victoryReminderBelly": "hidratarte el vientre",
+  "victoryReminderTalkBaby": "hablar con el bebé",
+  "victoryReminderWalk15": "dar un paseo corto (15 min)",
+  "victoryReminderBreastfeed": "dar el pecho/biberón con calma",
+  "victoryReminderSleepBaby": "dormir cuando duerma el bebé",
+  "victoryReminderScreens": "desconectar de las pantallas (1 h)",
+  "victoryReminderRead": "leer 10 páginas",
+  "victoryReminderTidy": "ordenar una habitación",
+  "victoryReminderMeditate": "meditar",
+  "victoryReminderCallFriend": "llamar a un amigo o amiga",
+  "victoryReminderSnack": "preparar un snack saludable",
+  "victoryReminderResting": "descansar",
+  "victoryReminderDeepBreath": "respirar hondo",
+  "victoryReminderBreak": "hacer una pausa",
+  "victoryReminderExercise": "hacer ejercicio",
+  "victoryReminderMeTime": "tomarte un momento para ti",
+  "today": "Hoy",
+  "yesterday": "Ayer",
+  "dayNotFilled": "Día sin completar",
+  "history": "Historial",
+  "loginError": "Error al iniciar sesión: {error}",
+  "@loginError": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "welcomeTitle": "Bienvenida a\nSilva",
+  "welcomeSubtitle": "Tu espacio de serenidad",
+  "continueWithGoogle": "Empezar con Google",
+  "finishDayTitle": "Terminar {date}",
+  "@finishDayTitle": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "howDoYouFeel": "¿Cómo te sientes hoy?",
+  "howWasYourDay": "¿Cómo fue tu día?",
+  "wordAboutDay": "¿Una palabra sobre tu día?",
+  "share": "Compartir",
+  "validate": "Validar",
+  "everyStepCounts": "Cada pequeño paso cuenta 🌱",
+  "selectMoodError": "Selecciona tu estado de ánimo",
+  "quitWithoutSaving": "¿Salir sin guardar?",
+  "quitWithoutSavingMessage": "Aún no has guardado tu estado de ánimo. ¿Seguro que quieres salir?",
+  "quit": "Salir",
+  "shareTitle": "🌟 Mi día del {date}",
+  "@shareTitle": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "shareVictories": "{count} victoria{plural} completada{plural}:",
+  "@shareVictories": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "plural": {
+        "type": "String"
+      }
+    }
+  },
+  "shareMood": "💭 Cómo me siento: {mood}",
+  "@shareMood": {
+    "placeholders": {
+      "mood": {
+        "type": "String"
+      }
+    }
+  },
+  "emotionExhausted": "Agotada",
+  "emotionSad": "Triste / Abrumada",
+  "emotionAnxious": "Ansiosa",
+  "emotionNeutral": "Regular / Neutra",
+  "emotionCalm": "Bien / En calma",
+  "emotionHappy": "Orgullosa / Feliz",
+  "language": "Idioma",
+  "systemDefault": "Predeterminado del sistema",
+  "french": "Français",
+  "english": "English",
+  "spanish": "Español",
+  "notifFinishDay": "Termina tu día",
+  "notifFinishDayBody": "{name}, ¡no olvides terminar el día y anotar tu estado de ánimo!",
+  "@notifFinishDayBody": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "notifFinishNow": "Terminar ahora",
+  "notifGoodMorning": "¡Buenos días, {name}!",
+  "@notifGoodMorning": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "notifQuoteOfDay": "Tu cita del día: {quote}",
+  "@notifQuoteOfDay": {
+    "placeholders": {
+      "quote": {"type": "String"}
+    }
+  },
+  "notifReminder": "Pequeño recordatorio 💚",
+  "notifReminderBody": "{name}, no olvides {victory}",
+  "@notifReminderBody": {
+    "placeholders": {
+      "name": {"type": "String"},
+      "victory": {"type": "String"}
+    }
+  },
+  "notifActionDone": "Ya hice esta acción",
+  "treeRegenerated": "Árbol regenerado a partir de {days} días de historial.",
+  "@treeRegenerated": {
+    "placeholders": {
+      "days": {"type": "int"}
+    }
+  },
+  "treeInfo1": "• Cada día completado hace crecer el árbol 🌱",
+  "treeInfo2": "• Los días positivos hacen florecer el árbol 🌸",
+  "treeInfo3": "• Los días difíciles pueden dejar hojas secas 🍂",
+  "treeAge": "Edad: {age} días",
+  "@treeAge": {
+    "placeholders": {
+      "age": {"type": "int"}
+    }
+  },
+  "treeBranches": "Ramas: {count}",
+  "@treeBranches": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "treeLeaves": "Hojas: {count}",
+  "@treeLeaves": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "treeFlowers": "Flores: {count}",
+  "@treeFlowers": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "treeInfoTitle": "Mi árbol",
+  "treeInfoSubtitle": "Información de crecimiento",
+  "treeInfoDescription": "Este árbol representa tu crecimiento personal. Cada día que completas, cada victoria y cada emoción que expresas hace crecer tu árbol único.",
+  "treeInfoHowItWorks": "Cómo funciona",
+
+  "treeInfoLeavesTitle": "Hojas",
+  "treeInfoLeavesDescription": "Gana hojas completando tus victorias diarias. ¡Úsalas para decorar tu árbol!",
+  "treeInfoFlowersTitle": "Flores",
+  "treeInfoFlowersDescription": "Añade una flor al día para embellecer tu árbol. ¡Las flores se ganan con tu racha diaria!",
+  "treeInfoSpecialFlowersTitle": "Flores especiales únicas",
+  "treeInfoSpecialFlowersDescription": "¡Mantén tu racha para desbloquear flores raras y únicas! Aparecen flores especiales a 3, 7 (1 semana) y 30 días de racha seguida. ¡Cada hito merece celebrarse!",
+  "treeInfoStats": "Estadísticas",
+  "treeInfoStreak": "Racha: {days} {days, plural, =1 {día} other {días}}",
+  "@treeInfoStreak": {
+    "placeholders": {
+      "days": {"type": "int"}
+    }
+  },
+  "treeInfoTip": "¡La constancia es la clave del crecimiento!",
+  "sendFeedback": "Enviar comentarios",
+  "sendFeedbackSubtitle": "Comparte ideas y sugerencias",
+  "feedbackEmailSubject": "Comentarios Silva",
+  "feedbackEmailError": "No se pudo abrir el cliente de correo",
+  "thoughtOfTheDay": "PENSAMIENTO DEL DÍA",
+  "victoryAlreadyCompleted": "Esta victoria ya está completada. Puedes borrarla en la pestaña Historial deslizando a izquierda o derecha.",
+  "statistics": "Estadísticas",
+  "weekly": "Semanal",
+  "monthly": "Mensual",
+  "victoriesChart": "Victorias diarias",
+  "moodTrend": "Tendencia del estado de ánimo",
+  "noDataYet": "Aún no hay datos",
+  "startAddingVictories": "Añade victorias para ver tu progreso",
+  "statsOverview": "Resumen",
+  "statsPeriod7": "7 días",
+  "statsPeriod30": "30 días",
+  "statsTotalVictories": "Victorias totales",
+  "statsAvgPerDay": "Media / día",
+  "statsBestDay": "Mejor día",
+  "statsAverageMood": "Estado de ánimo medio",
+  "statsActiveDays": "Días registrados",
+  "statsActiveDaysValue": "{active}/{total}",
+  "@statsActiveDaysValue": {
+    "placeholders": {
+      "active": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "statsMoodDistribution": "Distribución del estado de ánimo",
+  "statsTopVictories": "Tus victorias favoritas",
+  "statsWeekdayPattern": "Ritmo de la semana",
+  "statsMostProductive": "Día más productivo: {day}",
+  "@statsMostProductive": {
+    "placeholders": {
+      "day": { "type": "String" }
+    }
+  },
+  "statsNoMood": "Aún sin estado de ánimo",
+  "statsVictoriesCount": "{count, plural, =1{{count} victoria} other{{count} victorias}}",
+  "@statsVictoriesCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "statsTimesCompleted": "{count, plural, =1{1 vez} other{{count} veces}}",
+  "@statsTimesCompleted": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "statsInsight": "Observación",
+  "statsNoMoodLogged": "Registra tu estado de ánimo para ver la distribución",
+  "statsNoVictoriesLogged": "Ninguna victoria en este periodo",
+  "statsCompletionRate": "{percent}% de los días",
+  "@statsCompletionRate": {
+    "placeholders": {
+      "percent": { "type": "int" }
+    }
+  },
+  "streakDays": "Racha: {days} {days, plural, =1 {día} other {días}}",
+  "@streakDays": {
+    "placeholders": {
+      "days": { "type": "int" }
+    }
+  },
+  "wateredStreakFlower": "¡Racha actualizada! Racha: {streak} {streak, plural, =1 {día} other {días}}. +1 flor",
+  "@wateredStreakFlower": {
+    "placeholders": {
+      "streak": { "type": "int" }
+    }
+  },
+
+  "alreadyAddedFlowerToday": "¡Ya añadiste una flor hoy! Vuelve mañana.",
+  "noLeavesAvailable": "No hay hojas disponibles. ¡Completa victorias para ganar hojas!",
+
+  "alreadyFlowerAvailableIn": "¡Flor ya añadida! Disponible en {hours} h y {minutes} min",
+  "@alreadyFlowerAvailableIn": {
+    "placeholders": {
+      "hours": { "type": "int" },
+      "minutes": { "type": "int" }
+    }
+  },
+  "alreadyFlowerAvailableInMinutes": "¡Flor ya añadida! Disponible en {minutes} min",
+  "@alreadyFlowerAvailableInMinutes": {
+    "placeholders": {
+      "minutes": { "type": "int" }
+    }
+  },
+  "leafButton": "Hoja",
+  "flowerButton": "Flor",
+
+  "waterDone": "Hecho",
+  "resetTreeTitle": "Restablecer el árbol",
+  "resetTreeConfirm": "¿Restablecer el árbol a edad 10 sin hojas ni flores?",
+  "reset": "Restablecer",
+  "resetTooltip": "Restablecer",
+  "treeInfoTooltip": "Info del árbol",
+  "appleSignInComingSoon": "¡Inicio de sesión con Apple pronto!",
+  "continueWithApple": "Empezar con Apple",
+  "termsOfService": "Al continuar, aceptas nuestros términos de uso",
+  "testNotificationsSent": "¡Notificaciones de prueba enviadas!",
+  "soundEffects": "Efectos de sonido",
+  "hapticFeedback": "Respuesta háptica",
+  "enabled": "Activado",
+  "specialFlowerUnlocked": "¡Has desbloqueado una flor especial! 🌸",
+  "category": "Recorrido",
+  "selectCategory": "Elegir un recorrido",
+  "categoryChanged": "Recorrido actualizado",
+  "categoryChangedMessage": "Las victorias de hoy se han actualizado según tu nuevo recorrido.",
+  "categoryFutureMamanName": "Futura mamá",
+  "categoryNouvelleMamanName": "Mamá primeriza",
+  "categorySereniteQuotidienneName": "Serenidad cotidiana",
+  "categoryFutureMamanDescription": "Recorrido de bienestar pensado para acompañar a las embarazadas durante el embarazo.",
+  "categoryNouvelleMamanDescription": "Apoyo diario para mamás primerizas: recuperación, descanso y reconocer las pequeñas victorias tras el parto.",
+  "categorySereniteQuotidienneDescription": "Una guía para cultivar calma y equilibro día a día, para quien busca mejorar su bienestar general.",
+  "loadingHistory": "Cargando historial...",
+  "onboardingTitle": "¿En qué fase de tu ciclo de serenidad estás?",
+  "onboardingSubtitle": "Elige el recorrido que mejor te encaje.",
+  "onboardingContinue": "Empezar",
+  "notifPrimerTitle": "Recordatorios amables",
+  "notifPrimerBody": "Silva puede enviarte una cita por la mañana y un recordatorio por la noche para cerrar el día. Puedes cambiarlo en Ajustes.",
+  "notifPrimerEnable": "Activar recordatorios",
+  "notifPrimerLater": "Más tarde",
+  "noHistoryYet": "Aún no hay historial",
+  "shareTreeText": "Mi árbol de crecimiento 🌳✨ #Silva",
+  "shareThoughtText": "Un pensamiento para ti ✨ #Silva",
+  "deleteVictoryTitle": "¿Eliminar esta victoria?",
+  "deleteVictoryMessage": "Esta acción no se puede deshacer.",
+  "delete": "Eliminar",
+  "shareErrorWithMessage": "Error al compartir: {message}",
+  "@shareErrorWithMessage": {
+    "placeholders": {
+      "message": { "type": "String" }
+    }
+  },
+  "genericErrorWithMessage": "Error: {message}",
+  "@genericErrorWithMessage": {
+    "placeholders": {
+      "message": { "type": "String" }
+    }
+  },
+  "deleteAccount": "Eliminar mi cuenta",
+  "deleteAccountWarning": "Se borrarán todos tus datos (árbol, historial, ajustes) de forma permanente. Esta acción no se puede deshacer.",
+  "deleteAccountConfirm": "Eliminar para siempre",
+  "deleteAccountDone": "Tu cuenta ha sido eliminada.",
+  "deleteAccountFailedReauth": "Vuelve a iniciar sesión para confirmar la eliminación de la cuenta.",
+  "privacyPolicy": "Política de privacidad",
+  "termsOfServiceTitle": "Términos de uso",
+  "privacyPolicyUrl": "https://silva-app.github.io/privacy",
+  "termsOfServiceUrl": "https://silva-app.github.io/terms"
+}

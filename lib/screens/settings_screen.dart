@@ -1,4 +1,6 @@
+import 'dart:io';
 import 'dart:math';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -15,6 +17,10 @@ import 'login_screen.dart';
 import 'home_screen.dart';
 import '../l10n/app_localizations.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:share_plus/share_plus.dart';
+
+import '../utils/region_utils.dart';
 
 
 class SettingsScreen extends StatefulWidget {
@@ -39,6 +45,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _notificationsEnabled = true;
   bool _soundEnabled = true;
   bool _hapticEnabled = true;
+  int _morningReminderMins = 9 * 60;
+  int _eveningReminderMins = 22 * 60;
+  bool _analyticsCollectionEnabled = true;
   String? _userName;
   String? _photoURL;
   DateTime? _dateOfBirth;
@@ -66,6 +75,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final photoURL = user?.photoURL;
     final dob = await PreferencesService.getDateOfBirth();
     final category = await PreferencesService.getAppCategory();
+    final morningMins =
+        await PreferencesService.getMorningReminderMinutesFromMidnight();
+    final eveningMins =
+        await PreferencesService.getEveningReminderMinutesFromMidnight();
+    final consent = await PreferencesService.getAnalyticsConsent();
+    final eu = isEuOrEeaCountryCode(
+      PlatformDispatcher.instance.locale.countryCode,
+    );
     setState(() {
       _notificationsEnabled = enabled;
       _soundEnabled = soundEnabled;
@@ -74,6 +91,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _photoURL = photoURL;
       _dateOfBirth = dob;
       _currentCategory = category;
+      _morningReminderMins = morningMins;
+      _eveningReminderMins = eveningMins;
+      _analyticsCollectionEnabled = consent ?? !eu;
     });
   }
 
@@ -103,13 +123,99 @@ class _SettingsScreenState extends State<SettingsScreen> {
     });
     await PreferencesService.setNotificationsEnabled(value);
     if (value) {
-      await NotificationService.scheduleDailyNotification();
-      await NotificationService.scheduleMorningNotification();
-      await NotificationService.scheduleDayReminders();
+      await NotificationService.scheduleAllRecurringNotifications();
     } else {
       await NotificationService.cancelDailyNotification();
       await NotificationService.cancelMorningNotification();
       await NotificationService.cancelDayReminders();
+      await NotificationService.cancelReengagementNotification();
+    }
+  }
+
+  String _formatReminderMinutes(int mins) {
+    final t = TimeOfDay(hour: mins ~/ 60, minute: mins % 60);
+    final loc = MaterialLocalizations.of(context);
+    return loc.formatTimeOfDay(t);
+  }
+
+  Future<void> _pickMorningReminderTime() async {
+    final initial = TimeOfDay(
+      hour: _morningReminderMins ~/ 60,
+      minute: _morningReminderMins % 60,
+    );
+    final picked = await showTimePicker(context: context, initialTime: initial);
+    if (picked == null || !mounted) return;
+    final m = picked.hour * 60 + picked.minute;
+    await PreferencesService.setMorningReminderMinutesFromMidnight(m);
+    setState(() => _morningReminderMins = m);
+    if (_notificationsEnabled) {
+      await NotificationService.scheduleMorningNotification();
+    }
+  }
+
+  Future<void> _pickEveningReminderTime() async {
+    final initial = TimeOfDay(
+      hour: _eveningReminderMins ~/ 60,
+      minute: _eveningReminderMins % 60,
+    );
+    final picked = await showTimePicker(context: context, initialTime: initial);
+    if (picked == null || !mounted) return;
+    final m = picked.hour * 60 + picked.minute;
+    await PreferencesService.setEveningReminderMinutesFromMidnight(m);
+    setState(() => _eveningReminderMins = m);
+    if (_notificationsEnabled) {
+      await NotificationService.scheduleDailyNotification();
+    }
+  }
+
+  Future<void> _exportHistory() async {
+    try {
+      final json = await PreferencesService.exportHistoryAsJsonString();
+      final dir = await getTemporaryDirectory();
+      final file = File(
+        '${dir.path}/silva_history_${DateTime.now().millisecondsSinceEpoch}.json',
+      );
+      await file.writeAsString(json);
+      await SharePlus.instance.share(
+        ShareParams(files: [XFile(file.path)]),
+      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(AppLocalizations.of(context)!.exportHistoryDone),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('$e')),
+        );
+      }
+    }
+  }
+
+  Future<void> _linkGoogleToAccount() async {
+    try {
+      await AuthService().linkWithGoogleForCurrentUser();
+      final u = FirebaseAuth.instance.currentUser;
+      if (mounted) {
+        setState(() {
+          _photoURL = u?.photoURL;
+          _userName = u?.displayName ?? _userName;
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(AppLocalizations.of(context)!.linkAccountTitle),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('$e')),
+        );
+      }
     }
   }
 
@@ -123,6 +229,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         return l10n.french;
       case 'en':
         return l10n.english;
+      case 'es':
+        return l10n.spanish;
       default:
         return l10n.systemDefault;
     }
@@ -130,6 +238,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   void _showThemeSelector() {
     final colorThemes = [
+      AppTheme.modernPastel,
       AppTheme.babyBlue,
       AppTheme.lavender,
       AppTheme.rosePowder,
@@ -290,6 +399,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
             _buildLanguageOption(const Locale('fr'), '🇫🇷 ${l10n.french}'),
             const SizedBox(height: 12),
             _buildLanguageOption(const Locale('en'), '🇬🇧 ${l10n.english}'),
+            const SizedBox(height: 12),
+            _buildLanguageOption(const Locale('es'), '🇪🇸 ${l10n.spanish}'),
             const SizedBox(height: 20),
           ],
         ),
@@ -708,6 +819,36 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     activeThumbColor: theme.colorScheme.primary,
                   ),
                 ),
+                if (_notificationsEnabled) ...[
+                  const SizedBox(height: 12),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 4, bottom: 4),
+                      child: Text(
+                        AppLocalizations.of(context)!.reminderTimesTitle,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
+                  _buildSettingsTile(
+                    icon: Icons.wb_sunny_outlined,
+                    title: AppLocalizations.of(context)!.morningReminderTime,
+                    subtitle: _formatReminderMinutes(_morningReminderMins),
+                    onTap: _pickMorningReminderTime,
+                    color: theme.colorScheme.primary,
+                  ),
+                  const SizedBox(height: 8),
+                  _buildSettingsTile(
+                    icon: Icons.nights_stay_outlined,
+                    title: AppLocalizations.of(context)!.eveningReminderTime,
+                    subtitle: _formatReminderMinutes(_eveningReminderMins),
+                    onTap: _pickEveningReminderTime,
+                    color: theme.colorScheme.primary,
+                  ),
+                ],
                 const SizedBox(height: 16),
                 _buildSettingsTile(
                   icon: _soundEnabled ? Icons.volume_up : Icons.volume_off,
@@ -738,6 +879,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         _hapticEnabled = value;
                       });
                       await PreferencesService.setHapticEnabled(value);
+                    },
+                    activeThumbColor: theme.colorScheme.primary,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                _buildSettingsTile(
+                  icon: Icons.analytics_outlined,
+                  title: AppLocalizations.of(context)!.analyticsConsentTitle,
+                  color: theme.colorScheme.secondary,
+                  trailing: Switch.adaptive(
+                    value: _analyticsCollectionEnabled,
+                    onChanged: (v) async {
+                      setState(() => _analyticsCollectionEnabled = v);
+                      await PreferencesService.setAnalyticsConsent(v);
+                      await AnalyticsService.instance
+                          .setAnalyticsCollectionEnabled(v);
                     },
                     activeThumbColor: theme.colorScheme.primary,
                   ),
@@ -803,6 +960,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ],
                 const SizedBox(height: 16),
                 _buildSettingsTile(
+                  icon: Icons.upload_file_outlined,
+                  title: AppLocalizations.of(context)!.exportHistory,
+                  subtitle: AppLocalizations.of(context)!.exportHistorySubtitle,
+                  color: theme.colorScheme.primary,
+                  onTap: _exportHistory,
+                ),
+                const SizedBox(height: 16),
+                _buildSettingsTile(
                   icon: Icons.feedback_outlined,
                   title: AppLocalizations.of(context)!.sendFeedback,
                   subtitle: AppLocalizations.of(context)!.sendFeedbackSubtitle,
@@ -852,6 +1017,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   },
                 ),
                 const SizedBox(height: 32),
+                if (FirebaseAuth.instance.currentUser?.isAnonymous == true) ...[
+                  _buildSettingsTile(
+                    icon: Icons.link_rounded,
+                    title: AppLocalizations.of(context)!.linkAccountTitle,
+                    subtitle:
+                        AppLocalizations.of(context)!.linkAccountSubtitle,
+                    color: theme.colorScheme.primary,
+                    onTap: _linkGoogleToAccount,
+                  ),
+                  const SizedBox(height: 16),
+                ],
                 _buildSettingsTile(
                   icon: Icons.logout_rounded,
                   title: AppLocalizations.of(context)!.logout,

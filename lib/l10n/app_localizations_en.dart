@@ -21,6 +21,91 @@ class AppLocalizationsEn extends AppLocalizations {
   String get endDayTooltip => 'Log today\'s mood and finish the day';
 
   @override
+  String get statsTooltip => 'Charts and trends';
+
+  @override
+  String get settingsTooltip => 'Settings and profile';
+
+  @override
+  String get notifChannelDailyName => 'Daily reminder';
+
+  @override
+  String get notifChannelDailyDescription =>
+      'Reminder to finish the day in the evening';
+
+  @override
+  String get notifChannelMorningName => 'Morning quote';
+
+  @override
+  String get notifChannelMorningDescription =>
+      'Quote of the day in the morning';
+
+  @override
+  String get notifChannelDayReminderName => 'Day reminder';
+
+  @override
+  String get notifChannelDayReminderDescription =>
+      'Reminders for small wins during the day';
+
+  @override
+  String get notifChannelTestName => 'Test notifications';
+
+  @override
+  String get notifChannelTestDescription =>
+      'Channel for testing scheduled notifications';
+
+  @override
+  String get exportHistory => 'Export my history';
+
+  @override
+  String get exportHistorySubtitle => 'Share a JSON file of your entries';
+
+  @override
+  String get exportHistoryDone => 'History exported';
+
+  @override
+  String get reminderTimesTitle => 'Reminder times';
+
+  @override
+  String get morningReminderTime => 'Morning quote';
+
+  @override
+  String get eveningReminderTime => 'Evening reminder';
+
+  @override
+  String get reengagementTitle => 'We miss you';
+
+  @override
+  String get reengagementBody =>
+      'Open Silva when you can — your tree is waiting.';
+
+  @override
+  String get analyticsConsentTitle => 'Analytics';
+
+  @override
+  String get analyticsConsentBody =>
+      'Help improve Silva with anonymous usage statistics? You can change this anytime in Settings.';
+
+  @override
+  String get analyticsConsentAccept => 'Accept';
+
+  @override
+  String get analyticsConsentDecline => 'Decline';
+
+  @override
+  String get continueWithoutAccount => 'Continue without an account';
+
+  @override
+  String get linkAccountTitle => 'Back up your data';
+
+  @override
+  String get linkAccountSubtitle =>
+      'Sign in with Google or Apple to sync across devices.';
+
+  @override
+  String get linkAccountButton => 'Link account';
+
+  @override
   String congratulationsMessage(int count, String pluralSuffix) {
     return 'Well done! You completed $count victor$pluralSuffix today.';
   }
@@ -348,6 +433,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get english => 'English';
+
+  @override
+  String get spanish => 'Spanish';
 
   @override
   String get notifFinishDay => 'Finish your day';
@@ -742,6 +830,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onboardingContinue => 'Get started';
+
+  @override
+  String get notifPrimerTitle => 'Gentle reminders';
+
+  @override
+  String get notifPrimerBody =>
+      'Silva can send a morning quote and an evening nudge to finish your day. You can change this anytime in Settings.';
+
+  @override
+  String get notifPrimerEnable => 'Enable reminders';
+
+  @override
+  String get notifPrimerLater => 'Maybe later';
 
   @override
   String get noHistoryYet => 'No history yet';

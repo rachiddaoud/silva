@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:crypto/crypto.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:flutter/foundation.dart';
 
@@ -29,14 +32,17 @@ class AnalyticsService {
     }
   }
 
-  /// Set the user ID for analytics
-  /// Call this when a user signs in
+  /// Set the user ID for analytics (hashed — raw Firebase UIDs must not be
+  /// sent to Analytics per Firebase policy).
   Future<void> setUserId(String? userId) async {
     if (!_isInitialized || _analytics == null) return;
 
     try {
-      await _analytics!.setUserId(id: userId);
-      debugPrint('📊 Analytics: User ID set to ${userId ?? "null"}');
+      final id = userId == null
+          ? null
+          : sha256.convert(utf8.encode(userId)).toString();
+      await _analytics!.setUserId(id: id);
+      debugPrint('📊 Analytics: User ID set to ${id ?? "null"}');
     } catch (e) {
       debugPrint('❌ Failed to set user ID: $e');
     }

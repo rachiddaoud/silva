@@ -870,10 +870,12 @@ class _HomeTreeWidgetState extends State<HomeTreeWidget> with WidgetsBindingObse
 
       if (!mounted) return;
       // Share with Silva branding
-      await Share.shareXFiles(
-        [XFile(file.path)],
-        text: AppLocalizations.of(context)!.shareTreeText,
-        sharePositionOrigin: sharePositionOrigin,
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(file.path)],
+          text: AppLocalizations.of(context)!.shareTreeText,
+          sharePositionOrigin: sharePositionOrigin,
+        ),
       );
     } catch (e) {
       debugPrint('Error sharing tree: $e');

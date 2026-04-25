@@ -1,5 +1,5 @@
 name: silva
-description: "A new Flutter project."
+description: "Silva — Flutter postpartum companion app (daily wins, mood, tree, Firebase)."
 # The following line prevents the package from being accidentally published to
 # pub.dev using `flutter pub publish`. This is preferred for private packages.
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
@@ -36,12 +36,12 @@ dependencies:
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
-  flutter_local_notifications: ^17.0.0
+  flutter_local_notifications: ^18.0.0
   shared_preferences: ^2.2.2
   timezone: ^0.9.4
   flutter_timezone: ^4.1.0
-  share_plus: ^10.0.2
-  google_fonts: ^6.2.1
+  share_plus: ^11.0.0
+  google_fonts: ^6.3.2
   intl: ^0.20.2
   audioplayers: ^6.1.0
   firebase_core: ^4.2.1
@@ -51,10 +51,11 @@ dependencies:
   google_sign_in: ^7.2.0
   path_provider: ^2.1.5
   url_launcher: ^6.3.1
-  fl_chart: ^0.69.0
+  fl_chart: ^0.70.2
   sign_in_with_apple: ^7.0.1
   crypto: ^3.0.7
   home_widget: ^0.8.1
+  firebase_crashlytics: ^5.2.0
 
 dev_dependencies:
   flutter_test:
@@ -155,9 +156,9 @@ flutter_launcher_icons:
   # adaptive_icon_foreground: "assets/icon/icon_foreground.png"  # Android adaptive icon foreground
 
 flutter_native_splash:
-  color: "#0175C2"
+  color: "#E8F4FA"
   image: "assets/icons/icon2.png"
   android_12:
     image: "assets/icons/icon2.png"
-    color: "#0175C2"
+    color: "#E8F4FA"
   web: false

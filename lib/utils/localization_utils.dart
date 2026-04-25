@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import '../l10n/app_localizations.dart';
 import '../l10n/app_localizations_en.dart';
+import '../l10n/app_localizations_es.dart';
 import '../l10n/app_localizations_fr.dart';
 
 String getVictoryText(BuildContext context, int victoryId) {
@@ -124,6 +125,8 @@ String getVictoryTextByLocale(String localeCode, int victoryId) {
   final AppLocalizations l10n;
   if (localeCode == 'en') {
     l10n = AppLocalizationsEn();
+  } else if (localeCode == 'es') {
+    l10n = AppLocalizationsEs();
   } else {
     l10n = AppLocalizationsFr();
   }
@@ -228,6 +231,8 @@ String getVictoryReminderTextByLocale(String localeCode, int victoryId) {
   final AppLocalizations l10n;
   if (localeCode == 'en') {
     l10n = AppLocalizationsEn();
+  } else if (localeCode == 'es') {
+    l10n = AppLocalizationsEs();
   } else {
     l10n = AppLocalizationsFr();
   }

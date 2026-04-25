@@ -135,9 +135,38 @@ const List<String> dailyQuotesEn = [
   "I am proud of myself.",
 ];
 
+const List<String> dailyQuotesEs = [
+  "Haces lo que puedes, y es suficiente.",
+  "Descansar no es un premio, es una necesidad.",
+  "Cuidarte es cuidar a tu bebé.",
+  "Hoy hago lo que puedo, y eso ya es mucho.",
+  "Merezco ternura, paciencia y descanso.",
+  "Soy suficiente, tal como soy.",
+  "Me tomo el tiempo que necesito para sentir y respirar.",
+  "Mis emociones son válidas y tienen su lugar.",
+  "Puedo sentirme vulnerable y fuerte a la vez.",
+  "Me permito pedir ayuda.",
+  "Aprendo, un poquito más cada día.",
+  "Elijo compasión hacia mí misma.",
+  "Soy más resiliente de lo que creo.",
+  "Mi cuerpo se recupera a su ritmo, y lo honro.",
+  "Agradezco a mi cuerpo por todo lo que hace.",
+  "Merezco sentirme bien, incluso en los días difíciles.",
+  "Soy paciente con mi sanación.",
+  "Mi cuerpo es fuerte, generoso y valiente.",
+  "Me doy permiso para ir más despacio.",
+  "Respeto mis límites sin culpa.",
+  "Estoy en transformación y soy entera.",
+  "Mi energía vuelve poco a poco.",
+  "Estoy orgullosa de mí.",
+];
+
 List<String> getDailyQuotes(String languageCode) {
   if (languageCode == 'en') {
     return dailyQuotesEn;
+  }
+  if (languageCode == 'es') {
+    return dailyQuotesEs;
   }
   return dailyQuotesFr;
 }

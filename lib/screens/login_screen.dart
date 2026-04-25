@@ -71,37 +71,54 @@ class _LoginScreenState extends State<LoginScreen> {
     return 'unknown_error';
   }
 
-  String _friendlyAuthErrorMessage(Object error) {
+  String _authErrorLine(String fr, String en, String es) {
     final locale = Localizations.localeOf(context).languageCode;
+    if (locale == 'fr') return fr;
+    if (locale == 'es') return es;
+    return en;
+  }
+
+  String _friendlyAuthErrorMessage(Object error) {
     final category = _classifyAuthError(error);
-    final isFrench = locale == 'fr';
 
     switch (category) {
       case 'user_cancelled':
-        return isFrench
-            ? "Connexion annulee. Vous pouvez reessayer quand vous voulez."
-            : "Sign-in was canceled. You can try again anytime.";
+        return _authErrorLine(
+          "Connexion annulee. Vous pouvez reessayer quand vous voulez.",
+          "Sign-in was canceled. You can try again anytime.",
+          "Inicio de sesión cancelado. Puedes intentarlo cuando quieras.",
+        );
       case 'network_error':
-        return isFrench
-            ? "Impossible de se connecter. Verifiez votre connexion et reessayez."
-            : "Couldn't connect right now. Check your connection and try again.";
+        return _authErrorLine(
+          "Impossible de se connecter. Verifiez votre connexion et reessayez.",
+          "Couldn't connect right now. Check your connection and try again.",
+          "No se pudo conectar. Comprueba tu conexión e inténtalo de nuevo.",
+        );
       case 'rate_limited':
-        return isFrench
-            ? "Trop de tentatives. Merci de patienter un instant avant de reessayer."
-            : "Too many attempts. Please wait a moment and try again.";
+        return _authErrorLine(
+          "Trop de tentatives. Merci de patienter un instant avant de reessayer.",
+          "Too many attempts. Please wait a moment and try again.",
+          "Demasiados intentos. Espera un momento e inténtalo de nuevo.",
+        );
       case 'credential_error':
-        return isFrench
-            ? "Cette methode de connexion est indisponible pour le moment."
-            : "This sign-in method is unavailable right now.";
+        return _authErrorLine(
+          "Cette methode de connexion est indisponible pour le moment.",
+          "This sign-in method is unavailable right now.",
+          "Este método de inicio de sesión no está disponible ahora.",
+        );
       case 'user_disabled':
-        return isFrench
-            ? "Ce compte n'est plus disponible. Contactez le support si besoin."
-            : "This account is no longer available. Contact support if you need help.";
+        return _authErrorLine(
+          "Ce compte n'est plus disponible. Contactez le support si besoin.",
+          "This account is no longer available. Contact support if you need help.",
+          "Esta cuenta ya no está disponible. Contacta con soporte si lo necesitas.",
+        );
       case 'unknown_error':
       default:
-        return isFrench
-            ? "La connexion a echoue. Merci de reessayer."
-            : "Sign-in failed. Please try again.";
+        return _authErrorLine(
+          "La connexion a echoue. Merci de reessayer.",
+          "Sign-in failed. Please try again.",
+          "No se pudo iniciar sesión. Inténtalo de nuevo.",
+        );
     }
   }
 
@@ -124,6 +141,40 @@ class _LoginScreenState extends State<LoginScreen> {
         behavior: SnackBarBehavior.floating,
       ),
     );
+  }
+
+  Future<void> _handleAnonymousSignIn() async {
+    await AnalyticsService.instance.logEvent(
+      name: AnalyticsEvents.loginAttempt,
+      parameters: {AnalyticsParams.provider: 'anonymous'},
+    );
+    setState(() => _isLoading = true);
+    try {
+      await _authService.signInAnonymously();
+      await PreferencesService.setOnboardingComplete(true);
+      await AnalyticsService.instance.logEvent(
+        name: AnalyticsEvents.loginSuccess,
+        parameters: {AnalyticsParams.provider: 'anonymous'},
+      );
+      if (mounted) {
+        widget.onLoginSuccess();
+      }
+    } catch (e) {
+      await AnalyticsService.instance.logEvent(
+        name: AnalyticsEvents.loginFailure,
+        parameters: {
+          AnalyticsParams.provider: 'anonymous',
+          AnalyticsParams.errorCode: _classifyAuthError(e),
+        },
+      );
+      if (mounted) {
+        await _showAuthSnackBar(_friendlyAuthErrorMessage(e));
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
   }
 
   Future<void> _handleGoogleSignIn() async {
@@ -149,11 +200,12 @@ class _LoginScreenState extends State<LoginScreen> {
           },
         );
         if (mounted) {
-          final isFr = Localizations.localeOf(context).languageCode == 'fr';
           await _showAuthSnackBar(
-            isFr
-                ? "La connexion n'a pas abouti. Merci de reessayer."
-                : "Sign-in did not complete. Please try again.",
+            _authErrorLine(
+              "La connexion n'a pas abouti. Merci de reessayer.",
+              "Sign-in did not complete. Please try again.",
+              "El inicio de sesión no se completó. Inténtalo de nuevo.",
+            ),
           );
         }
         return;
@@ -228,11 +280,12 @@ class _LoginScreenState extends State<LoginScreen> {
           },
         );
         if (mounted) {
-          final isFr = Localizations.localeOf(context).languageCode == 'fr';
           await _showAuthSnackBar(
-            isFr
-                ? "La connexion n'a pas abouti. Merci de reessayer."
-                : "Sign-in did not complete. Please try again.",
+            _authErrorLine(
+              "La connexion n'a pas abouti. Merci de reessayer.",
+              "Sign-in did not complete. Please try again.",
+              "El inicio de sesión no se completó. Inténtalo de nuevo.",
+            ),
           );
         }
         return;
@@ -341,10 +394,10 @@ class _LoginScreenState extends State<LoginScreen> {
                     height: 56,
                     child: ElevatedButton.icon(
                       onPressed: _handleGoogleSignIn,
-                      icon: Image.network(
-                        'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c1/Google_%22G%22_logo.svg/1200px-Google_%22G%22_logo.svg.png',
+                      icon: Image.asset(
+                        'assets/icons/google_g.png',
                         height: 24,
-                        errorBuilder: (context, error, stackTrace) => 
+                        errorBuilder: (context, error, stackTrace) =>
                             const Icon(Icons.login),
                       ),
                       label: Text(
@@ -386,6 +439,16 @@ class _LoginScreenState extends State<LoginScreen> {
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(30),
                         ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  TextButton(
+                    onPressed: _isLoading ? null : _handleAnonymousSignIn,
+                    child: Text(
+                      AppLocalizations.of(context)!.continueWithoutAccount,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: const Color(0xFF636E72),
                       ),
                     ),
                   ),

@@ -6,6 +6,7 @@ import '../services/preferences_service.dart';
 import '../services/database_service.dart';
 import '../services/auth_service.dart';
 import '../l10n/app_localizations.dart';
+import 'notification_primer_screen.dart';
 
 class OnboardingScreen extends StatefulWidget {
   /// Invoked once the user has confirmed a category. The host (`MyApp`)
@@ -69,6 +70,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> with SingleTickerPr
       }
 
       if (mounted) {
+        await Navigator.of(context).push<void>(
+          MaterialPageRoute<void>(
+            fullscreenDialog: true,
+            builder: (context) => const NotificationPrimerScreen(),
+          ),
+        );
         widget.onComplete(_selectedCategory!);
       }
     } catch (e) {

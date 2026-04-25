@@ -6,6 +6,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_en.dart';
+import 'app_localizations_es.dart';
 import 'app_localizations_fr.dart';
 
 // ignore_for_file: type=lint
@@ -95,6 +96,7 @@ abstract class AppLocalizations {
   /// A list of this localizations delegate's supported locales.
   static const List<Locale> supportedLocales = <Locale>[
     Locale('en'),
+    Locale('es'),
     Locale('fr'),
   ];
 
@@ -121,6 +123,162 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Noter mon humeur et clôturer la journée'**
   String get endDayTooltip;
+
+  /// No description provided for @statsTooltip.
+  ///
+  /// In fr, this message translates to:
+  /// **'Graphiques et tendances'**
+  String get statsTooltip;
+
+  /// No description provided for @settingsTooltip.
+  ///
+  /// In fr, this message translates to:
+  /// **'Réglages et profil'**
+  String get settingsTooltip;
+
+  /// No description provided for @notifChannelDailyName.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rappel quotidien'**
+  String get notifChannelDailyName;
+
+  /// No description provided for @notifChannelDailyDescription.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rappel du soir pour terminer la journée'**
+  String get notifChannelDailyDescription;
+
+  /// No description provided for @notifChannelMorningName.
+  ///
+  /// In fr, this message translates to:
+  /// **'Citation du matin'**
+  String get notifChannelMorningName;
+
+  /// No description provided for @notifChannelMorningDescription.
+  ///
+  /// In fr, this message translates to:
+  /// **'Citation du jour le matin'**
+  String get notifChannelMorningDescription;
+
+  /// No description provided for @notifChannelDayReminderName.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rappel de la journée'**
+  String get notifChannelDayReminderName;
+
+  /// No description provided for @notifChannelDayReminderDescription.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rappels pour les petites victoires dans la journée'**
+  String get notifChannelDayReminderDescription;
+
+  /// No description provided for @notifChannelTestName.
+  ///
+  /// In fr, this message translates to:
+  /// **'Notifications de test'**
+  String get notifChannelTestName;
+
+  /// No description provided for @notifChannelTestDescription.
+  ///
+  /// In fr, this message translates to:
+  /// **'Canal pour les notifications de test'**
+  String get notifChannelTestDescription;
+
+  /// No description provided for @exportHistory.
+  ///
+  /// In fr, this message translates to:
+  /// **'Exporter mon historique'**
+  String get exportHistory;
+
+  /// No description provided for @exportHistorySubtitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Partager un fichier JSON de vos entrées'**
+  String get exportHistorySubtitle;
+
+  /// No description provided for @exportHistoryDone.
+  ///
+  /// In fr, this message translates to:
+  /// **'Historique exporté'**
+  String get exportHistoryDone;
+
+  /// No description provided for @reminderTimesTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Heures des rappels'**
+  String get reminderTimesTitle;
+
+  /// No description provided for @morningReminderTime.
+  ///
+  /// In fr, this message translates to:
+  /// **'Citation du matin'**
+  String get morningReminderTime;
+
+  /// No description provided for @eveningReminderTime.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rappel du soir'**
+  String get eveningReminderTime;
+
+  /// No description provided for @reengagementTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous nous manquez'**
+  String get reengagementTitle;
+
+  /// No description provided for @reengagementBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ouvrez Silva quand vous pouvez — votre arbre vous attend.'**
+  String get reengagementBody;
+
+  /// No description provided for @analyticsConsentTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Statistiques'**
+  String get analyticsConsentTitle;
+
+  /// No description provided for @analyticsConsentBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aider à améliorer Silva avec des statistiques d\'utilisation anonymes ? Vous pourrez changer cela dans les réglages.'**
+  String get analyticsConsentBody;
+
+  /// No description provided for @analyticsConsentAccept.
+  ///
+  /// In fr, this message translates to:
+  /// **'Accepter'**
+  String get analyticsConsentAccept;
+
+  /// No description provided for @analyticsConsentDecline.
+  ///
+  /// In fr, this message translates to:
+  /// **'Refuser'**
+  String get analyticsConsentDecline;
+
+  /// No description provided for @continueWithoutAccount.
+  ///
+  /// In fr, this message translates to:
+  /// **'Continuer sans compte'**
+  String get continueWithoutAccount;
+
+  /// No description provided for @linkAccountTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sauvegarder mes données'**
+  String get linkAccountTitle;
+
+  /// No description provided for @linkAccountSubtitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Connectez-vous avec Google ou Apple pour synchroniser vos appareils.'**
+  String get linkAccountSubtitle;
+
+  /// No description provided for @linkAccountButton.
+  ///
+  /// In fr, this message translates to:
+  /// **'Lier un compte'**
+  String get linkAccountButton;
 
   /// No description provided for @congratulationsMessage.
   ///
@@ -752,6 +910,12 @@ abstract class AppLocalizations {
   /// **'English'**
   String get english;
 
+  /// No description provided for @spanish.
+  ///
+  /// In fr, this message translates to:
+  /// **'Espagnol'**
+  String get spanish;
+
   /// No description provided for @notifFinishDay.
   ///
   /// In fr, this message translates to:
@@ -1340,6 +1504,30 @@ abstract class AppLocalizations {
   /// **'Commencer'**
   String get onboardingContinue;
 
+  /// No description provided for @notifPrimerTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rappels bienveillants'**
+  String get notifPrimerTitle;
+
+  /// No description provided for @notifPrimerBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'Silva peut vous envoyer une citation du matin et un petit rappel le soir pour clôturer votre journée. Vous pourrez modifier cela à tout moment dans les réglages.'**
+  String get notifPrimerBody;
+
+  /// No description provided for @notifPrimerEnable.
+  ///
+  /// In fr, this message translates to:
+  /// **'Activer les rappels'**
+  String get notifPrimerEnable;
+
+  /// No description provided for @notifPrimerLater.
+  ///
+  /// In fr, this message translates to:
+  /// **'Plus tard'**
+  String get notifPrimerLater;
+
   /// No description provided for @noHistoryYet.
   ///
   /// In fr, this message translates to:
@@ -1454,7 +1642,7 @@ class _AppLocalizationsDelegate
 
   @override
   bool isSupported(Locale locale) =>
-      <String>['en', 'fr'].contains(locale.languageCode);
+      <String>['en', 'es', 'fr'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_AppLocalizationsDelegate old) => false;
@@ -1465,6 +1653,8 @@ AppLocalizations lookupAppLocalizations(Locale locale) {
   switch (locale.languageCode) {
     case 'en':
       return AppLocalizationsEn();
+    case 'es':
+      return AppLocalizationsEs();
     case 'fr':
       return AppLocalizationsFr();
   }

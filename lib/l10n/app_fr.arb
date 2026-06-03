@@ -286,7 +286,6 @@
   "reset": "Réinitialiser",
   "resetTooltip": "Réinitialiser",
   "treeInfoTooltip": "Infos arbre",
-  "appleSignInComingSoon": "Connexion Apple bientôt disponible !",
   "continueWithApple": "Commencer avec Apple",
   "termsOfService": "En continuant, vous acceptez nos conditions d'utilisation",
   "testNotificationsSent": "Notifications de test envoyées !",
@@ -325,5 +324,10 @@
     "placeholders": {
       "message": { "type": "String" }
     }
-  }
+  },
+  "confirm": "Confirmer",
+  "deleteAccount": "Supprimer le compte",
+  "deleteAccountConfirmation": "Cela supprimera définitivement votre compte et toutes vos données (historique, arbre, réglages). Cette action est irréversible. Voulez-vous continuer ?",
+  "privacyPolicy": "Politique de confidentialité",
+  "termsTitle": "Conditions d'utilisation"
 }

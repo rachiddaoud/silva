@@ -286,7 +286,6 @@
   "reset": "Reset",
   "resetTooltip": "Reset",
   "treeInfoTooltip": "Tree Info",
-  "appleSignInComingSoon": "Apple Sign-In coming soon!",
   "continueWithApple": "Continue with Apple",
   "termsOfService": "By continuing, you agree to our Terms of Service",
   "testNotificationsSent": "Test notifications sent!",
@@ -325,5 +324,10 @@
     "placeholders": {
       "message": { "type": "String" }
     }
-  }
+  },
+  "confirm": "Confirm",
+  "deleteAccount": "Delete account",
+  "deleteAccountConfirmation": "This will permanently delete your account and all your data (history, tree, settings). This action cannot be undone. Do you want to continue?",
+  "privacyPolicy": "Privacy Policy",
+  "termsTitle": "Terms of Service"
 }

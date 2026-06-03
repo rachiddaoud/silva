@@ -14,6 +14,7 @@ import '../services/auth_service.dart';
 import 'login_screen.dart';
 import 'home_screen.dart';
 import '../l10n/app_localizations.dart';
+import '../utils/app_constants.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 
@@ -41,7 +42,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _hapticEnabled = true;
   String? _userName;
   String? _photoURL;
-  DateTime? _dateOfBirth;
   AppCategory? _currentCategory;
   late AppTheme _currentTheme;
   late Locale? _currentLocale;
@@ -64,7 +64,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final user = FirebaseAuth.instance.currentUser;
     final name = user?.displayName ?? await PreferencesService.getUserName();
     final photoURL = user?.photoURL;
-    final dob = await PreferencesService.getDateOfBirth();
     final category = await PreferencesService.getAppCategory();
     setState(() {
       _notificationsEnabled = enabled;
@@ -72,20 +71,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _hapticEnabled = hapticEnabled;
       _userName = name;
       _photoURL = photoURL;
-      _dateOfBirth = dob;
       _currentCategory = category;
     });
-  }
-
-  int? _calculateAge(DateTime? dateOfBirth) {
-    if (dateOfBirth == null) return null;
-    final now = DateTime.now();
-    int age = now.year - dateOfBirth.year;
-    if (now.month < dateOfBirth.month ||
-        (now.month == dateOfBirth.month && now.day < dateOfBirth.day)) {
-      age--;
-    }
-    return age;
   }
 
   Future<void> _toggleNotifications(bool value) async {
@@ -559,6 +546,101 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
 
+  Future<void> _openUrl(String url) async {
+    final uri = Uri.parse(url);
+    try {
+      final launched =
+          await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!launched && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(AppLocalizations.of(context)!.feedbackEmailError),
+            backgroundColor: Theme.of(context).colorScheme.error,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } catch (e) {
+      debugPrint('Error launching url: $e');
+    }
+  }
+
+  Future<void> _handleDeleteAccount() async {
+    final l10n = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.deleteAccount),
+        content: Text(l10n.deleteAccountConfirmation),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l10n.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(
+              foregroundColor: theme.colorScheme.error,
+            ),
+            child: Text(l10n.deleteAccount),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm != true || !mounted) return;
+
+    // Show a blocking progress indicator while we delete remote + local data.
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => const Center(child: CircularProgressIndicator()),
+    );
+
+    try {
+      await AnalyticsService.instance.logEvent(
+        name: AnalyticsEvents.logout,
+      );
+      await AuthService().deleteAccount();
+
+      if (!mounted) return;
+      Navigator.of(context).pop(); // dismiss progress dialog
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(
+          builder: (context) => LoginScreen(
+            onLoginSuccess: () {
+              Navigator.of(context).pushReplacement(
+                MaterialPageRoute(
+                  builder: (context) => HomeScreen(
+                    currentTheme: widget.currentTheme,
+                    onThemeChanged: widget.onThemeChanged,
+                    currentLocale: widget.currentLocale,
+                    onLocaleChanged: widget.onLocaleChanged,
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+        (route) => false,
+      );
+    } catch (e) {
+      debugPrint('Error deleting account: $e');
+      if (!mounted) return;
+      Navigator.of(context).pop(); // dismiss progress dialog
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(l10n.genericErrorWithMessage(e.toString())),
+          backgroundColor: theme.colorScheme.error,
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 4),
+        ),
+      );
+    }
+  }
+
   @override
 
   Widget build(BuildContext context) {
@@ -644,24 +726,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
-                              if (_dateOfBirth != null) ...[
-                                const SizedBox(height: 4),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                                  decoration: BoxDecoration(
-                                    color: theme.colorScheme.primary.withValues(alpha: 0.1),
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  child: Text(
-                                    '${_calculateAge(_dateOfBirth)} ans',
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                      color: theme.colorScheme.primary,
-                                    ),
-                                  ),
-                                ),
-                              ],
                             ],
                           ),
                         ),
@@ -833,6 +897,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     );
                   },
                 ),
+                const SizedBox(height: 16),
+                _buildSettingsTile(
+                  icon: Icons.privacy_tip_outlined,
+                  title: AppLocalizations.of(context)!.privacyPolicy,
+                  color: theme.colorScheme.primary,
+                  onTap: () => _openUrl(AppConstants.privacyPolicyUrl),
+                ),
+                const SizedBox(height: 16),
+                _buildSettingsTile(
+                  icon: Icons.description_outlined,
+                  title: AppLocalizations.of(context)!.termsTitle,
+                  color: theme.colorScheme.primary,
+                  onTap: () => _openUrl(AppConstants.termsOfServiceUrl),
+                ),
                 const SizedBox(height: 32),
                 _buildSettingsTile(
                   icon: Icons.logout_rounded,
@@ -889,6 +967,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       }
                     }
                   },
+                ),
+                const SizedBox(height: 16),
+                _buildSettingsTile(
+                  icon: Icons.delete_forever_outlined,
+                  title: AppLocalizations.of(context)!.deleteAccount,
+                  color: theme.colorScheme.error,
+                  onTap: _handleDeleteAccount,
                 ),
               ],
             ),
@@ -1076,7 +1161,7 @@ class _CategorySelectorScreenState extends State<_CategorySelectorScreen>
               child: Column(
                 children: [
                   Text(
-                    "Où en êtes-vous dans votre cycle de sérénité ?",
+                    AppLocalizations.of(context)!.onboardingTitle,
                     style: theme.textTheme.headlineSmall?.copyWith(
                           fontWeight: FontWeight.bold,
                           color: theme.colorScheme.onSurface,
@@ -1085,7 +1170,7 @@ class _CategorySelectorScreenState extends State<_CategorySelectorScreen>
                   ),
                   const SizedBox(height: 12),
                   Text(
-                    "Choisissez le parcours qui vous correspond le mieux.",
+                    AppLocalizations.of(context)!.onboardingSubtitle,
                     style: theme.textTheme.bodyLarge?.copyWith(
                           color: theme.colorScheme.onSurface.withValues(alpha: 0.7),
                         ),
@@ -1231,9 +1316,9 @@ class _CategorySelectorScreenState extends State<_CategorySelectorScreen>
                             strokeWidth: 2,
                           ),
                         )
-                      : const Text(
-                          "Confirmer",
-                          style: TextStyle(
+                      : Text(
+                          AppLocalizations.of(context)!.confirm,
+                          style: const TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.w600,
                           ),

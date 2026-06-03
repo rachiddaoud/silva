@@ -7,6 +7,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'database_service.dart';
 import 'analytics_service.dart';
+import 'preferences_service.dart';
 
 class AuthService {
   final FirebaseAuth _auth = FirebaseAuth.instance;
@@ -137,6 +138,91 @@ class AuthService {
     const charset = '0123456789ABCDEFGHIJKLMNOPQRSTUVXYZabcdefghijklmnopqrstuvwxyz-._';
     final random = Random.secure();
     return List.generate(length, (_) => charset[random.nextInt(charset.length)]).join();
+  }
+
+  /// Permanently deletes the signed-in user's account and all associated data.
+  ///
+  /// Order matters: we delete the Firestore data *while still authenticated*
+  /// (the security rules require `request.auth.uid == userId`), then delete the
+  /// Firebase Auth account, then clear local state. Recent-login requirements
+  /// are handled by re-authenticating with the original provider.
+  ///
+  /// Required by Apple App Store Guideline 5.1.1(v) for apps with accounts.
+  Future<void> deleteAccount() async {
+    final user = _auth.currentUser;
+    if (user == null) {
+      throw FirebaseAuthException(
+        code: 'no-current-user',
+        message: 'No signed-in user to delete.',
+      );
+    }
+    final uid = user.uid;
+
+    // 1. Remove the user's cloud data first.
+    await DatabaseService().deleteAllUserData(uid);
+
+    // 2. Delete the auth account, re-authenticating if Firebase requires it.
+    try {
+      await user.delete();
+    } on FirebaseAuthException catch (e) {
+      if (e.code == 'requires-recent-login') {
+        await _reauthenticate(user);
+        await user.delete();
+      } else {
+        rethrow;
+      }
+    }
+
+    // 3. Wipe local state and provider sessions.
+    await PreferencesService.clearUserData();
+    try {
+      await GoogleSignIn.instance.signOut();
+    } catch (_) {
+      // Not signed in with Google — ignore.
+    }
+    await AnalyticsService.instance.setUserId(null);
+  }
+
+  /// Re-authenticates [user] with their original provider so a sensitive
+  /// operation (like account deletion) can proceed.
+  Future<void> _reauthenticate(User user) async {
+    final providers = user.providerData.map((p) => p.providerId).toList();
+
+    if (providers.contains('google.com')) {
+      await initializeGoogleSignIn();
+      final googleUser = await GoogleSignIn.instance.authenticate();
+      final googleAuth = googleUser.authentication;
+      final idToken = googleAuth.idToken;
+      if (idToken == null || idToken.isEmpty) {
+        throw FirebaseAuthException(
+          code: 'invalid-credential',
+          message: 'Re-authentication returned no ID token.',
+        );
+      }
+      final credential = GoogleAuthProvider.credential(idToken: idToken);
+      await user.reauthenticateWithCredential(credential);
+    } else if (providers.contains('apple.com')) {
+      final rawNonce = _generateNonce();
+      final nonce = sha256.convert(utf8.encode(rawNonce)).toString();
+      final appleCredential = await SignInWithApple.getAppleIDCredential(
+        scopes: [
+          AppleIDAuthorizationScopes.email,
+          AppleIDAuthorizationScopes.fullName,
+        ],
+        nonce: nonce,
+      );
+      final credential = OAuthProvider('apple.com').credential(
+        idToken: appleCredential.identityToken,
+        accessToken: appleCredential.authorizationCode,
+        rawNonce: rawNonce,
+      );
+      await user.reauthenticateWithCredential(credential);
+    } else {
+      throw FirebaseAuthException(
+        code: 'requires-recent-login',
+        message: 'Please sign in again before deleting your account.',
+      );
+    }
   }
 
   // Sign out

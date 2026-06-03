@@ -203,7 +203,7 @@ ${l10n.shareMood(emotionText)} ${selectedEmotion!.emoji}
 
 ${comment.isNotEmpty ? '💬 $comment' : ''}
 
-#MesPetitsPas #PostPartum
+#Silva
 ''';
 
     Share.share(shareText);

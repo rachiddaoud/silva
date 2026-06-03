@@ -585,9 +585,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get treeInfoTooltip => 'Tree Info';
 
   @override
-  String get appleSignInComingSoon => 'Apple Sign-In coming soon!';
-
-  @override
   String get continueWithApple => 'Continue with Apple';
 
   @override
@@ -682,4 +679,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String genericErrorWithMessage(String message) {
     return 'Error: $message';
   }
+
+  @override
+  String get confirm => 'Confirm';
+
+  @override
+  String get deleteAccount => 'Delete account';
+
+  @override
+  String get deleteAccountConfirmation =>
+      'This will permanently delete your account and all your data (history, tree, settings). This action cannot be undone. Do you want to continue?';
+
+  @override
+  String get privacyPolicy => 'Privacy Policy';
+
+  @override
+  String get termsTitle => 'Terms of Service';
 }

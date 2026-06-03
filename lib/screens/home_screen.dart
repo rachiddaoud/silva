@@ -312,7 +312,12 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       e.date.day == yesterday.day
     ).firstOrNull;
 
-    if (yesterdayEntry != null && yesterdayEntry.emotion == null) {
+    // Only prompt to finish yesterday if the user actually used the app that
+    // day (logged at least one victory). This avoids pushing brand-new users
+    // into a "rate yesterday" flow for a day they never lived.
+    if (yesterdayEntry != null &&
+        yesterdayEntry.emotion == null &&
+        yesterdayEntry.victoryCards.isNotEmpty) {
       _yesterdayPromptDismissedFor = yesterdayKey;
       await Future.delayed(const Duration(milliseconds: 500));
       if (mounted) {
@@ -405,33 +410,34 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   void _toggleVictory(int index) async {
-    // Only allow checking victories, not unchecking
-    // Victories can only be removed via deletion from History page
-    if (_victories[index].isAccomplished) {
-      // Already accomplished, don't allow unchecking
-      return;
-    }
+    // Victories are a simple toggle: tapping checks them, tapping again
+    // un-checks (so a mistaken tap is easy to undo).
+    final nowAccomplished = !_victories[index].isAccomplished;
 
     // Use immutable pattern - create new list with updated victory
     setState(() {
       final updatedVictory = _victories[index].copyWith(
-        isAccomplished: true,
-        timestamp: DateTime.now(),
+        isAccomplished: nowAccomplished,
+        timestamp: nowAccomplished ? DateTime.now() : null,
+        clearTimestamp: !nowAccomplished,
       );
       _victories = List<VictoryCard>.from(_victories);
       _victories[index] = updatedVictory;
     });
 
-    // Track activity completion
-    await AnalyticsService.instance.logEvent(
-      name: AnalyticsEvents.activityCompleted,
-      parameters: {
-        AnalyticsParams.activityType: _victories[index].id,
-        AnalyticsParams.victoryCount: _victories.where((v) => v.isAccomplished).length,
-      },
-    );
+    // Track activity completion (only when checking, not when undoing)
+    if (nowAccomplished) {
+      await AnalyticsService.instance.logEvent(
+        name: AnalyticsEvents.activityCompleted,
+        parameters: {
+          AnalyticsParams.activityType: _victories[index].id,
+          AnalyticsParams.victoryCount:
+              _victories.where((v) => v.isAccomplished).length,
+        },
+      );
+    }
 
-    // Sauvegarder les victoires localement (sync Firebase seulement en fin de journée)
+    // Sauvegarder les victoires localement
     await PreferencesService.saveTodayVictories(_victories);
 
     // Update today's entry in history so History view reflects the victories
@@ -463,6 +469,18 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
         victoryCards: accomplishedVictories,
       );
       await PreferencesService.saveDayEntry(newEntry);
+    }
+
+    // Incrementally back up today's victories to the cloud so progress isn't
+    // lost if the user closes the app without tapping "Finish my day". Failures
+    // are non-fatal: the end-of-day flow re-syncs everything.
+    final user = FirebaseAuth.instance.currentUser;
+    if (user != null) {
+      try {
+        await DatabaseService().updateTodayVictories(user.uid, _victories);
+      } catch (e) {
+        debugPrint('Victory cloud sync failed (will retry at end of day): $e');
+      }
     }
 
     // The HomeTreeWidget observes victoryCount changes via didUpdateWidget
@@ -800,9 +818,9 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   bool _shouldShowEndDayButton() {
     if (_currentView != ViewMode.today) return false;
     if (_isDayCompleted) return false;
-    
-    final now = DateTime.now();
-    return now.hour >= 22;
+    // Available all day so users can wrap up and log their mood whenever they
+    // want, not only after 10pm.
+    return true;
   }
 
   Widget _buildProfileImage(ThemeData theme) {

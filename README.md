@@ -1,100 +1,73 @@
-# Silva
+# Silva 🌳
 
-A new Flutter project.
+Silva is a gentle daily well-being companion. Each small act of self-care — a
+glass of water, a shower, a deep breath, asking for help — is a "victory" you
+check off. Your victories, moods, and daily streaks make a personal tree grow
+and bloom over time.
 
-## Getting Started
+The app ships with three journeys (mother-to-be, new mother, everyday serenity)
+that tailor the suggested victories, and supports English and French.
 
-This project is a starting point for a Flutter application.
+## Features
 
-A few resources to get you started if this is your first Flutter project:
+- **Daily victories** — tap to check off small wins; tap again to undo.
+- **Mood check-in** — finish your day with a mood and an optional note.
+- **Growth tree** — leaves, flowers, and special blooms reward consistency.
+- **History & charts** — review past days and mood/victory trends.
+- **Home-screen widgets** — quote and tree widgets (Android & iOS).
+- **Reminders** — gentle local notifications (fully optional).
+- **Themes** — color, seasonal, and dark themes.
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+## Tech stack
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+- Flutter (Dart SDK ^3.9.2)
+- Firebase: Auth (Google / Apple Sign-In), Cloud Firestore, Analytics
+- Local storage via `shared_preferences`
+- `flutter_local_notifications`, `home_widget`, `fl_chart`
 
-## Replacing App Icons
+## Getting started
 
-To replace the default Flutter logo with your custom app logo:
+```bash
+flutter pub get
+flutter gen-l10n        # regenerate localizations after editing lib/l10n/*.arb
+flutter run
+```
 
-### Android
-Replace the icon files in `android/app/src/main/res/mipmap-*/ic_launcher.png`:
-- `mipmap-mdpi/ic_launcher.png` (48x48)
-- `mipmap-hdpi/ic_launcher.png` (72x72)
-- `mipmap-xhdpi/ic_launcher.png` (96x96)
-- `mipmap-xxhdpi/ic_launcher.png` (144x144)
-- `mipmap-xxxhdpi/ic_launcher.png` (192x192)
+### Firebase setup
 
-### iOS
-Replace the icon files in `ios/Runner/Assets.xcassets/AppIcon.appiconset/`:
-- Various sizes from 20x20 to 1024x1024 (see Contents.json for exact sizes)
+`lib/firebase_options.dart`, `android/app/google-services.json`, and
+`ios/Runner/GoogleService-Info.plist` configure Firebase. Auth requires:
 
-### Web
-Replace the icon files in `web/icons/`:
-- `Icon-192.png` (192x192)
-- `Icon-512.png` (512x512)
-- `Icon-maskable-192.png` (192x192, maskable)
-- `Icon-maskable-512.png` (512x512, maskable)
+- Google Sign-In: matching SHA-1/SHA-256 keys (Android) and the OAuth client IDs
+  in `ios/Runner/Info.plist` / `AuthService`.
+- Apple Sign-In: the Sign in with Apple capability enabled in Xcode.
 
-### macOS
-Replace the icon files in `macos/Runner/Assets.xcassets/AppIcon.appiconset/`:
-- Various sizes as specified in Contents.json
+Firestore access is locked to each user via `firestore.rules`.
 
-**Note:** You can use tools like [flutter_launcher_icons](https://pub.dev/packages/flutter_launcher_icons) to automatically generate all required icon sizes from a single source image.
+### Release builds
+
+Signing reads from `secrets/key.properties` (git-ignored). See `scripts/` for
+the deploy/distribute helpers and `fastlane/` for store automation.
+
+## Before publishing — checklist
+
+- [ ] Host `PRIVACY_POLICY.md` and `TERMS_OF_SERVICE.md` at public URLs and
+      update `lib/utils/app_constants.dart` (the stores require a reachable
+      privacy policy).
+- [ ] Drop the official Google "G" logo at `assets/icons/google_logo.png`
+      (see Google's branding guidelines).
+- [ ] Add `ios/Runner/PrivacyInfo.xcprivacy` to the Runner target in Xcode so
+      it is bundled, and complete App Store privacy labels + Play Data Safety.
+- [ ] Replace placeholder app icons in `assets/icons/` and rerun
+      `flutter pub run flutter_launcher_icons`.
+
+## Localization
+
+Strings live in `lib/l10n/app_en.arb` and `lib/l10n/app_fr.arb`
+(`app_fr.arb` is the template). After editing, run `flutter gen-l10n`.
 
 ## Analytics
 
-This app uses Firebase Analytics to track user behavior and app performance. Analytics is automatically initialized when the app starts.
-
-### Testing Analytics Locally
-
-To test analytics events in debug mode:
-
-**Android:**
-```bash
-adb shell setprop debug.firebase.analytics.app com.rachid.silva
-```
-
-**iOS:**
-Add the following argument in Xcode scheme:
-```
--FIRDebugEnabled
-```
-
-Then view events in real-time in the Firebase Console under Analytics > DebugView.
-
-### Adding New Events
-
-To add a new analytics event:
-
-1. Add the event name constant to `AnalyticsEvents` in `lib/services/analytics_service.dart`
-2. Use `AnalyticsService.instance.logEvent()` to track the event:
-   ```dart
-   await AnalyticsService.instance.logEvent(
-     name: AnalyticsEvents.yourEventName,
-     parameters: {
-       AnalyticsParams.yourParam: value,
-     },
-   );
-   ```
-
-### Privacy & Consent
-
-Analytics respects user privacy preferences. To disable analytics collection:
-```dart
-await AnalyticsService.instance.setAnalyticsCollectionEnabled(false);
-```
-
-### Tracked Events
-
-The app tracks the following events:
-- Authentication: `login_attempt`, `login_success`, `login_failure`, `logout`
-- User engagement: `mood_selected`, `activity_completed`, `daily_goal_completed`
-- Navigation: Screen views for `home`, `day_completion`, `settings`
-- Sharing: `share_initiated`
-- Settings: `language_changed`, `settings_opened`
-- App lifecycle: `app_open`
-
-See `lib/services/analytics_service.dart` for the complete list of events and parameters.
+Firebase Analytics is initialized at startup. Event/param names live in
+`lib/services/analytics_service.dart`. Collection can be disabled via
+`AnalyticsService.instance.setAnalyticsCollectionEnabled(false)`.

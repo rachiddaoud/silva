@@ -4,7 +4,6 @@ import '../utils/sprite_utils.dart' show VictoryImage;
 import '../utils/localization_utils.dart';
 import '../services/audio_service.dart';
 import '../services/haptic_service.dart';
-import '../l10n/app_localizations.dart';
 
 class VictoryCardWidget extends StatelessWidget {
   final VictoryCard card;
@@ -24,37 +23,16 @@ class VictoryCardWidget extends StatelessWidget {
 
     return GestureDetector(
       onTap: () async {
-        // If already accomplished, show message and return early
-        if (card.isAccomplished) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                AppLocalizations.of(context)!.victoryAlreadyCompleted,
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w400,
-                  color: theme.colorScheme.onTertiary,
-                ),
-              ),
-              backgroundColor: theme.colorScheme.tertiary,
-              behavior: SnackBarBehavior.floating,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
-              ),
-              duration: const Duration(seconds: 3),
-              elevation: 1,
-            ),
-          );
-          return;
+        // Tapping toggles the victory. Give a richer feedback when newly
+        // accomplishing, and a lighter one when un-checking a mistake.
+        if (!card.isAccomplished) {
+          await HapticService().light();
+          await AudioService().playVictorySelect();
+        } else {
+          await HapticService().selection();
         }
-        
-        // Play haptic feedback only for new accomplishments
-        await HapticService().light();
-        
-        // Play sound effect
-        await AudioService().playVictorySelect();
-        
-        // Call the original onTap callback
+
+        // Call the original onTap callback (handles the actual toggle).
         onTap();
       },
       child: AnimatedContainer(

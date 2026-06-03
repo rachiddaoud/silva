@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'screens/home_screen.dart';
 import 'screens/login_screen.dart'; // Now contains LoginScreen
@@ -21,6 +22,12 @@ import 'services/home_widget_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // The UI is designed for portrait only; lock orientation so rotated layouts
+  // don't break on phones.
+  await SystemChrome.setPreferredOrientations([
+    DeviceOrientation.portraitUp,
+    DeviceOrientation.portraitDown,
+  ]);
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
@@ -196,7 +203,7 @@ class _MyAppState extends State<MyApp> {
     
     return MaterialApp(
       navigatorKey: navigatorKey,
-      title: 'Mes Petits Pas',
+      title: 'Silva',
       theme: themeConfig.toThemeData(),
       localizationsDelegates: const [
         AppLocalizations.delegate,

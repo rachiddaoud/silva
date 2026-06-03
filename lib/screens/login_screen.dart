@@ -2,10 +2,12 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../services/auth_service.dart';
 import '../services/preferences_service.dart';
 import '../services/analytics_service.dart';
 import '../services/database_service.dart';
+import '../utils/app_constants.dart';
 import '../l10n/app_localizations.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -101,6 +103,21 @@ class _LoginScreenState extends State<LoginScreen> {
         return isFrench
             ? "La connexion a echoue. Merci de reessayer."
             : "Sign-in failed. Please try again.";
+    }
+  }
+
+  Future<void> _openUrl(String url) async {
+    final uri = Uri.parse(url);
+    try {
+      final launched =
+          await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!launched && mounted) {
+        await _showAuthSnackBar(
+          AppLocalizations.of(context)!.feedbackEmailError,
+        );
+      }
+    } catch (e) {
+      debugPrint('Error launching url: $e');
     }
   }
 
@@ -330,10 +347,13 @@ class _LoginScreenState extends State<LoginScreen> {
                     height: 56,
                     child: ElevatedButton.icon(
                       onPressed: _handleGoogleSignIn,
-                      icon: Image.network(
-                        'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c1/Google_%22G%22_logo.svg/1200px-Google_%22G%22_logo.svg.png',
+                      // Bundled asset (no remote hot-linking). Drop the official
+                      // Google "G" logo at assets/icons/google_logo.png; until
+                      // then a neutral fallback icon is shown.
+                      icon: Image.asset(
+                        'assets/icons/google_logo.png',
                         height: 24,
-                        errorBuilder: (context, error, stackTrace) => 
+                        errorBuilder: (context, error, stackTrace) =>
                             const Icon(Icons.login),
                       ),
                       label: Text(
@@ -388,6 +408,34 @@ class _LoginScreenState extends State<LoginScreen> {
                     fontSize: 12,
                   ),
                   textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 4),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    TextButton(
+                      onPressed: () =>
+                          _openUrl(AppConstants.termsOfServiceUrl),
+                      child: Text(
+                        AppLocalizations.of(context)!.termsTitle,
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                    ),
+                    Text(
+                      '·',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: const Color(0xFFB2BEC3),
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () =>
+                          _openUrl(AppConstants.privacyPolicyUrl),
+                      child: Text(
+                        AppLocalizations.of(context)!.privacyPolicy,
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 20),
               ],

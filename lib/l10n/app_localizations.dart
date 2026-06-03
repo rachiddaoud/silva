@@ -1076,12 +1076,6 @@ abstract class AppLocalizations {
   /// **'Infos arbre'**
   String get treeInfoTooltip;
 
-  /// No description provided for @appleSignInComingSoon.
-  ///
-  /// In fr, this message translates to:
-  /// **'Connexion Apple bientôt disponible !'**
-  String get appleSignInComingSoon;
-
   /// No description provided for @continueWithApple.
   ///
   /// In fr, this message translates to:
@@ -1255,6 +1249,21 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Erreur : {message}'**
   String genericErrorWithMessage(String message);
+
+  /// Confirm button label.
+  String get confirm;
+
+  /// Delete account action label.
+  String get deleteAccount;
+
+  /// Delete account confirmation message.
+  String get deleteAccountConfirmation;
+
+  /// Privacy policy link label.
+  String get privacyPolicy;
+
+  /// Terms of service link/title label.
+  String get termsTitle;
 }
 
 class _AppLocalizationsDelegate

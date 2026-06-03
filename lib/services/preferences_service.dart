@@ -322,6 +322,13 @@ class PreferencesService {
     await prefs.remove(_todayVictoriesKey);
   }
 
+  /// Wipes all locally-stored data. Used when deleting the account so no
+  /// personal data (history, tree, name, preferences) lingers on the device.
+  static Future<void> clearUserData() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.clear();
+  }
+
   static Future<void> markVictoryAsAccomplished(int victoryId) async {
     final victories = await getTodayVictories();
     final index = victories.indexWhere((v) => v.id == victoryId);

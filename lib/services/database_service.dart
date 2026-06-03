@@ -366,6 +366,28 @@ class DatabaseService {
     }
   }
 
+  /// Permanently deletes every document the user owns: the `days` and `tree`
+  /// subcollections plus the top-level user document. Used by account deletion.
+  Future<void> deleteAllUserData(String uid) async {
+    try {
+      final daysSnapshot = await _daysCollection(uid).get();
+      for (final doc in daysSnapshot.docs) {
+        await doc.reference.delete();
+      }
+
+      final treeSnapshot = await _userDoc(uid).collection('tree').get();
+      for (final doc in treeSnapshot.docs) {
+        await doc.reference.delete();
+      }
+
+      await _userDoc(uid).delete();
+      debugPrint('🗑️ Deleted all Firestore data for user $uid');
+    } catch (e) {
+      debugPrint('Error deleting all user data: $e');
+      rethrow;
+    }
+  }
+
   // Tree Persistence
   Future<void> saveTreeState(String uid, TreeState tree) async {
     try {

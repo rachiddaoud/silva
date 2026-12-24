@@ -2,12 +2,12 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_sign_in/google_sign_in.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../services/auth_service.dart';
 import '../services/preferences_service.dart';
 import '../services/analytics_service.dart';
 import '../services/database_service.dart';
 import '../l10n/app_localizations.dart';
+import 'legal_document_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   final VoidCallback onLoginSuccess;
@@ -119,16 +119,6 @@ class _LoginScreenState extends State<LoginScreen> {
           "Sign-in failed. Please try again.",
           "No se pudo iniciar sesión. Inténtalo de nuevo.",
         );
-    }
-  }
-
-  Future<void> _openUrl(String url) async {
-    final uri = Uri.tryParse(url);
-    if (uri == null) return;
-    try {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
-    } catch (e) {
-      debugPrint('Failed to open $url: $e');
     }
   }
 
@@ -460,8 +450,12 @@ class _LoginScreenState extends State<LoginScreen> {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     TextButton(
-                      onPressed: () => _openUrl(
-                        AppLocalizations.of(context)!.privacyPolicyUrl,
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const LegalDocumentScreen(
+                            type: LegalDocumentType.privacy,
+                          ),
+                        ),
                       ),
                       style: TextButton.styleFrom(
                         padding: const EdgeInsets.symmetric(horizontal: 6),
@@ -485,8 +479,12 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ),
                     TextButton(
-                      onPressed: () => _openUrl(
-                        AppLocalizations.of(context)!.termsOfServiceUrl,
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const LegalDocumentScreen(
+                            type: LegalDocumentType.terms,
+                          ),
+                        ),
                       ),
                       style: TextButton.styleFrom(
                         padding: const EdgeInsets.symmetric(horizontal: 6),

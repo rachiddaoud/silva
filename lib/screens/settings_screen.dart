@@ -19,6 +19,7 @@ import '../l10n/app_localizations.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
+import 'legal_document_screen.dart';
 
 import '../utils/region_utils.dart';
 
@@ -979,8 +980,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   icon: Icons.privacy_tip_outlined,
                   title: AppLocalizations.of(context)!.privacyPolicy,
                   color: theme.colorScheme.primary,
-                  onTap: () => _openExternalUrl(
-                    AppLocalizations.of(context)!.privacyPolicyUrl,
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const LegalDocumentScreen(
+                        type: LegalDocumentType.privacy,
+                      ),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -988,8 +993,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   icon: Icons.description_outlined,
                   title: AppLocalizations.of(context)!.termsOfServiceTitle,
                   color: theme.colorScheme.primary,
-                  onTap: () => _openExternalUrl(
-                    AppLocalizations.of(context)!.termsOfServiceUrl,
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const LegalDocumentScreen(
+                        type: LegalDocumentType.terms,
+                      ),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -1097,39 +1106,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
       ),
     );
-  }
-
-  Future<void> _openExternalUrl(String url) async {
-    final uri = Uri.tryParse(url);
-    if (uri == null) return;
-    try {
-      final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
-      if (!ok && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              AppLocalizations.of(context)!
-                  .genericErrorWithMessage(uri.toString()),
-            ),
-            backgroundColor: Theme.of(context).colorScheme.error,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              AppLocalizations.of(context)!
-                  .genericErrorWithMessage(e.toString()),
-            ),
-            backgroundColor: Theme.of(context).colorScheme.error,
-            behavior: SnackBarBehavior.floating,
-          ),
-        );
-      }
-    }
   }
 
   Future<void> _confirmAndDeleteAccount() async {

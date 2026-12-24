@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Natural Tree Growth Simulator</title>
+<style>
+  :root {
+    --bg: #1a1a2e;
+    --surface: #16213e;
+    --text: #e0e0e0;
+    --accent: #4caf84;
+    --accent2: #6c9ce0;
+    --danger: #e05555;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    display: flex;
+    height: 100vh;
+    overflow: hidden;
+  }
+  .sidebar {
+    width: 320px;
+    background: var(--surface);
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    overflow-y: auto;
+    border-right: 1px solid rgba(255,255,255,0.08);
+  }
+  .sidebar h2 {
+    font-size: 1.2rem;
+    font-weight: 600;
+    color: var(--accent);
+  }
+  .sidebar h3 {
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #888;
+    margin-top: 4px;
+  }
+  .btn-group {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  button {
+    padding: 8px 14px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-weight: 500;
+    transition: background 0.15s, transform 0.1s;
+  }
+  button:active { transform: scale(0.97); }
+  .btn-grow {
+    background: var(--accent);
+    color: #000;
+    flex: 1;
+    min-width: 70px;
+  }
+  .btn-grow:hover { background: #5cc49a; }
+  .btn-reset { background: var(--danger); color: #fff; }
+  .btn-reset:hover { background: #f06565; }
+  .btn-auto { background: var(--accent2); color: #fff; width: 100%; }
+  .btn-auto:hover { background: #7fb0f0; }
+  .btn-auto.active { background: var(--danger); }
+  .btn-preset {
+    background: rgba(255,255,255,0.08);
+    color: var(--text);
+    flex: 1;
+    font-size: 0.8rem;
+  }
+  .btn-preset:hover { background: rgba(255,255,255,0.15); }
+  .btn-preset.selected { background: var(--accent); color: #000; }
+
+  .stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    font-size: 0.8rem;
+  }
+  .stat {
+    background: rgba(255,255,255,0.04);
+    padding: 8px 10px;
+    border-radius: 6px;
+  }
+  .stat .label { color: #888; font-size: 0.7rem; text-transform: uppercase; }
+  .stat .value { font-size: 1.1rem; font-weight: 600; }
+
+  .param-slider {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    font-size: 0.75rem;
+  }
+  .param-slider label { display: flex; justify-content: space-between; }
+  .param-slider input[type=range] { width: 100%; accent-color: var(--accent); }
+  .param-slider .val { color: var(--accent); font-weight: 600; }
+
+  .main {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+  canvas {
+    border-radius: 8px;
+    box-shadow: 0 4px 30px rgba(0,0,0,0.4);
+  }
+  .info-overlay {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    font-size: 0.75rem;
+    color: #666;
+    text-align: right;
+    line-height: 1.4;
+  }
+</style>
+</head>
+<body>
+
+<div class="sidebar">
+  <h2>Natural Tree Growth</h2>
+  <p style="font-size:0.8rem;color:#888;">Day-by-day simulation using apical dominance, tropisms, pipe-model thickening, and self-pruning.</p>
+
+  <div>
+    <h3>Growth</h3>
+    <div class="btn-group">
+      <button class="btn-grow" onclick="growDays(1)">+1 Day</button>
+      <button class="btn-grow" onclick="growDays(10)">+10</button>
+      <button class="btn-grow" onclick="growDays(50)">+50</button>
+      <button class="btn-grow" onclick="growDays(100)">+100</button>
+    </div>
+    <div style="margin-top:6px;">
+      <button class="btn-auto" id="autoBtn" onclick="toggleAuto()">Auto-Grow (every 80ms)</button>
+    </div>
+    <div style="margin-top:6px;">
+      <button class="btn-reset" onclick="resetTree()">Reset</button>
+    </div>
+  </div>
+
+  <div>
+    <h3>Presets</h3>
+    <div class="btn-group" id="presets">
+      <button class="btn-preset selected" onclick="setPreset('deciduous')">Deciduous</button>
+      <button class="btn-preset" onclick="setPreset('conifer')">Conifer</button>
+      <button class="btn-preset" onclick="setPreset('shrub')">Shrub</button>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="label">Age (days)</div><div class="value" id="ageStat">0</div></div>
+    <div class="stat"><div class="label">Branches</div><div class="value" id="branchStat">1</div></div>
+    <div class="stat"><div class="label">Trunk Height</div><div class="value" id="heightStat">0</div></div>
+    <div class="stat"><div class="label">Trunk Thickness</div><div class="value" id="thickStat">0</div></div>
+  </div>
+
+  <div>
+    <h3>Key Parameters</h3>
+    <div class="param-slider">
+      <label>Apical Dominance <span class="val" id="apDomVal">0.55</span></label>
+      <input type="range" id="apDom" min="0.1" max="1" step="0.01" value="0.55" oninput="onParamChange()">
+    </div>
+    <div class="param-slider">
+      <label>Branch Angle <span class="val" id="brAngleVal">45°</span></label>
+      <input type="range" id="brAngle" min="10" max="70" step="0.5" value="45" oninput="onParamChange()">
+    </div>
+    <div class="param-slider">
+      <label>Plagiotropic Strength <span class="val" id="plagVal">0.55</span></label>
+      <input type="range" id="plagio" min="0" max="1" step="0.01" value="0.55" oninput="onParamChange()">
+    </div>
+    <div class="param-slider">
+      <label>Gravitropic Strength <span class="val" id="gravVal">0.25</span></label>
+      <input type="range" id="grav" min="0" max="0.5" step="0.01" value="0.25" oninput="onParamChange()">
+    </div>
+    <div class="param-slider">
+      <label>Bud Break Probability <span class="val" id="budVal">0.78</span></label>
+      <input type="range" id="budBreak" min="0.1" max="1" step="0.01" value="0.78" oninput="onParamChange()">
+    </div>
+    <div class="param-slider">
+      <label>Thickening Speed <span class="val" id="thickSpdVal">0.10</span></label>
+      <input type="range" id="thickSpd" min="0.02" max="0.30" step="0.01" value="0.10" oninput="onParamChange()">
+    </div>
+  </div>
+</div>
+
+<div class="main">
+  <canvas id="canvas"></canvas>
+  <div class="info-overlay" id="infoOverlay"></div>
+</div>
+
+<script>
+// ── Configuration ──────────────────────────────────────────────────────
+const presets = {
+  deciduous: {
+    dailyGrowthRate: 3.2, apicalDominance: 0.55, growthVariation: 0.32,
+    branchingInterval: 4, baseBranchAngle: 45 * Math.PI / 180,
+    branchAngleVariation: 0.45, budBreakProbability: 0.78,
+    gravitropicStrength: 0.25, phototropicStrength: 0.16,
+    plagiotropicStrength: 0.55, thicknessGrowthRate: 0.12,
+    thickeningSpeed: 0.10, pipeModelExponent: 1.8,
+    selfPruningVigorThreshold: 0.03, selfPruningAgeThreshold: 20,
+    maturityAge: 260, trunkDivideAge: 120, seed: 42
+  },
+  conifer: {
+    dailyGrowthRate: 3.8, apicalDominance: 0.88, growthVariation: 0.15,
+    branchingInterval: 6, baseBranchAngle: 25 * Math.PI / 180,
+    branchAngleVariation: 0.25, budBreakProbability: 0.55,
+    gravitropicStrength: 0.35, phototropicStrength: 0.04,
+    plagiotropicStrength: 0.25, thicknessGrowthRate: 0.08,
+    thickeningSpeed: 0.06, pipeModelExponent: 2.5,
+    selfPruningVigorThreshold: 0.08, selfPruningAgeThreshold: 10,
+    maturityAge: 350, trunkDivideAge: 999, seed: 99
+  },
+  shrub: {
+    dailyGrowthRate: 2.0, apicalDominance: 0.25, growthVariation: 0.40,
+    branchingInterval: 2, baseBranchAngle: 55 * Math.PI / 180,
+    branchAngleVariation: 0.55, budBreakProbability: 0.90,
+    gravitropicStrength: 0.08, phototropicStrength: 0.24,
+    plagiotropicStrength: 0.80, thicknessGrowthRate: 0.14,
+    thickeningSpeed: 0.15, pipeModelExponent: 1.4,
+    selfPruningVigorThreshold: 0.02, selfPruningAgeThreshold: 28,
+    maturityAge: 140, trunkDivideAge: 30, seed: 777
+  }
+};
+
+let params = { ...presets.deciduous };
+let currentPreset = 'deciduous';
+
+// ── Tree State ─────────────────────────────────────────────────────────
+let tree = null;
+let autoTimer = null;
+const TREE_SIZE = 680;
+const BASE_X = TREE_SIZE / 2;
+const BASE_Y = TREE_SIZE * 0.85;
+
+// ── Seeded Random ─────────────────────────────────────────────────────
+class SeededRandom {
+  constructor(seed) { this.seed = seed; }
+  next() {
+    this.seed = (this.seed * 1103515245 + 12345) & 0x7fffffff;
+    return this.seed / 0x7fffffff;
+  }
+  range(min, max) { return min + this.next() * (max - min); }
+}
+
+function stableHash(s) {
+  let hash = 0;
+  for (let i = 0; i < s.length; i++) {
+    hash = ((hash + s.charCodeAt(i)) & 0x1fffffff);
+    hash = ((hash + ((hash & 0x0007ffff) << 10)) & 0x1fffffff);
+    hash = (hash ^ (hash >> 6));
+  }
+  hash = ((hash + ((hash & 0x03ffffff) << 3)) & 0x1fffffff);
+  hash = (hash ^ (hash >> 11));
+  return ((hash + ((hash & 0x00003fff) << 15)) & 0x1fffffff);
+}
+
+// ── Math Helpers ──────────────────────────────────────────────────────
+function sigmoidAgeMultiplier(age, maturityAge) {
+  const x = (age - maturityAge) / (maturityAge * 0.5);
+  return 1.0 / (1.0 + Math.exp(x));
+}
+
+function angleDiff(to, from) {
+  let d = to - from;
+  while (d > Math.PI) d -= 2 * Math.PI;
+  while (d < -Math.PI) d += 2 * Math.PI;
+  return d;
+}
+
+// ── Tree Initialization ────────────────────────────────────────────────
+function initTree() {
+  const seedlingLen = TREE_SIZE * 0.06;
+  const angle = -Math.PI / 2;
+  tree = {
+    age: 0,
+    trunk: {
+      id: '0',
+      parentId: null,
+      attachIndex: 0,
+      points: [
+        { x: BASE_X, y: BASE_Y },
+        { x: BASE_X, y: BASE_Y + Math.sin(angle) * seedlingLen },
+        { x: BASE_X, y: BASE_Y + Math.sin(angle) * seedlingLen * 2 }
+      ],
+      thicknesses: [TREE_SIZE * 0.022, TREE_SIZE * 0.014, TREE_SIZE * 0.008],
+      angle: angle,
+      vigor: 0.55,
+      lowVigorDays: 0,
+      depth: 0,
+      age: 2,
+      isAlive: true,
+      children: [],
+      leaves: [],
+      flowers: [],
+      tropismProfile: { tropismScale: 1.0, gravBias: 0.0, wiggleAmp: 0.03, droopTendency: 0.0 }
+    }
+  };
+}
+
+// ── Recursive Branch Growth ────────────────────────────────────────────
+function growBranch(branch, treeAge) {
+  if (!branch.isAlive) return branch;
+
+  const seed = params.seed + treeAge + stableHash(branch.id);
+  const rng = new SeededRandom(seed);
+
+  // Extend tip
+  const ageFactor = sigmoidAgeMultiplier(treeAge, params.maturityAge);
+  const vigorFactor = Math.max(0, Math.min(1, branch.vigor));
+  const variation = 1.0 + (rng.next() - 0.5) * params.growthVariation * 2.0;
+  const growthAmount = params.dailyGrowthRate * vigorFactor * ageFactor * variation;
+
+  const profile = branch.tropismProfile || defaultProfile;
+  const newAngle = applyTropisms(branch.angle, branch.depth, rng, profile);
+
+  // Occasional larger random direction shift (kink) — simulates damage,
+  // wind, or light competition. Rare enough to be noticeable but not chaos.
+  let finalAngle = newAngle;
+  if (branch.age > 10 && rng.next() < 0.015) {
+    finalAngle += (rng.next() - 0.5) * 0.35;
+  }
+
+  const lastPt = branch.points[branch.points.length - 1];
+  const newTip = {
+    x: lastPt.x + Math.cos(finalAngle) * growthAmount,
+    y: lastPt.y + Math.sin(finalAngle) * growthAmount
+  };
+
+  const newPoints = [...branch.points, newTip];
+  const newThicknesses = [...branch.thicknesses, params.thicknessGrowthRate * 0.3];
+
+  // Vigor evolution
+  let newVigor = branch.vigor;
+  if (branch.age < 15) newVigor = Math.min(1, branch.vigor + 0.03);
+  else if (branch.age > 200) newVigor = Math.max(0, branch.vigor - 0.001);
+
+  // Vigor also fluctuates slightly year to year (simulated by random bumps)
+  if (branch.age % 30 === 0 && rng.next() < 0.3) {
+    newVigor = Math.max(0.05, Math.min(1.0, newVigor + (rng.next() - 0.5) * 0.15));
+  }
+
+  let newLowVigorDays = branch.lowVigorDays;
+  if (newVigor < params.selfPruningVigorThreshold) newLowVigorDays++;
+  else newLowVigorDays = 0;
+
+  const descendantLeaves = countDescendantLeaves(branch);
+  const pruned = newLowVigorDays >= params.selfPruningAgeThreshold && descendantLeaves === 0;
+
+  // Grow children
+  const grownChildren = branch.children.map(c => growBranch(c, treeAge));
+
+  // Maybe form laterals
+  const newChildren = [...grownChildren];
+  if (branch.age > 3 && (branch.age - 3) % params.branchingInterval === 0 && branch.age < 200) {
+    const laterals = tryFormLaterals(
+      { ...branch, points: newPoints, thicknesses: newThicknesses, angle: finalAngle, vigor: newVigor, age: branch.age + 1, children: grownChildren, tropismProfile: profile },
+      rng, treeAge
+    );
+    newChildren.push(...laterals);
+  }
+
+  // ── Trunk division ───────────────────────────────────────────────
+  // After trunkDivideAge, the main leader can fork into co-dominant
+  // branches rather than staying a single straight pole. This creates
+  // the decurrent crown shape (oak, maple) vs. excurrent (pine).
+  let finalVigor = newVigor;
+  if (branch.depth === 0 &&
+      treeAge > (params.trunkDivideAge || 999) &&
+      branch.age > 5 &&
+      (branch.age - 5) % (params.branchingInterval * 3) === 0 &&
+      rng.next() < 0.40) {
+
+    const nCoDominant = rng.next() < 0.4 ? 3 : 2;
+    for (let i = 0; i < nCoDominant; i++) {
+      const cdSide = i % 2 === 0 ? 1.0 : -1.0;
+      const cdAngleVar = (rng.next() - 0.5) * 0.35;
+      const spreadAngle = (20 + rng.next() * 15) * Math.PI / 180; // 20-35° from vertical
+      const cdAngle = -Math.PI / 2 + cdSide * spreadAngle + cdAngleVar;
+
+      const cdVigor = 0.45 + rng.next() * 0.25;
+      const cdAttach = branch.points[Math.max(0, branch.points.length - 3)];
+      const cdLen = params.dailyGrowthRate * cdVigor * 2.0;
+      const cdTip = {
+        x: cdAttach.x + Math.cos(cdAngle) * cdLen,
+        y: cdAttach.y + Math.sin(cdAngle) * cdLen
+      };
+
+      newChildren.push({
+        id: branch.id + '_cd' + i,
+        parentId: branch.id,
+        attachIndex: Math.max(0, branch.points.length - 3),
+        points: [cdAttach, cdTip],
+        thicknesses: [branch.thicknesses[branch.thicknesses.length - 3] * 0.6, params.thicknessGrowthRate * 0.3],
+        angle: cdAngle,
+        vigor: cdVigor,
+        lowVigorDays: 0,
+        depth: 1,
+        age: 0,
+        isAlive: true,
+        children: [],
+        leaves: [],
+        flowers: [],
+        tropismProfile: randomProfile(rng)
+      });
+    }
+
+    // Trunk vigor drops — it's no longer the sole dominant leader
+    finalVigor = Math.max(0.25, newVigor - 0.15);
+  }
+
+  return {
+    ...branch,
+    points: newPoints,
+    thicknesses: newThicknesses,
+    angle: finalAngle,
+    vigor: finalVigor,
+    lowVigorDays: newLowVigorDays,
+    age: branch.age + 1,
+    isAlive: !pruned,
+    children: newChildren
+  };
+}
+
+function countDescendantLeaves(branch) {
+  let count = branch.leaves ? branch.leaves.length : 0;
+  for (const child of branch.children) count += countDescendantLeaves(child);
+  return count;
+}
+
+// ── Per-branch personality ───────────────────────────────────────────
+// Each branch gets randomized traits at birth so not all branches
+// follow the same curve. This is what makes a tree look organic vs.
+// mathematically generated.
+
+const defaultProfile = {
+  tropismScale: 1.0,   // overall sensitivity to tropism forces
+  gravBias: 0.0,       // offset from default target angle
+  wiggleAmp: 0.04,     // daily random jitter amplitude
+  droopTendency: 0.0,  // extra downward pull (increases with weight/age)
+};
+
+function randomProfile(rng) {
+  return {
+    tropismScale: 0.55 + rng.next() * 0.9,   // 0.55–1.45
+    gravBias: (rng.next() - 0.5) * 0.5,       // -0.25 to 0.25
+    wiggleAmp: 0.02 + rng.next() * 0.10,      // 0.02–0.12
+    droopTendency: rng.next() * 0.15,          // 0–0.15
+  };
+}
+
+// ── Tropisms ──────────────────────────────────────────────────────────
+function applyTropisms(currentAngle, depth, rng, profile) {
+  const ts = profile.tropismScale;
+
+  // All branches, including the trunk, use personality-driven tropisms.
+  // The trunk (depth 0) targets straight up with a bias; laterals target
+  // a blend between horizontal and semi-erect based on personality.
+  const sign = currentAngle > -Math.PI / 2 ? 1.0 : -1.0;
+
+  if (depth === 0) {
+    // Trunk: pull toward vertical, but with personality bias and wiggle
+    const target = -Math.PI / 2 + profile.gravBias * 0.35;
+    const diff = angleDiff(target, currentAngle);
+    let newAngle = currentAngle + diff * params.gravitropicStrength * ts;
+    newAngle += (rng.next() - 0.5) * profile.wiggleAmp * 2.0;
+    return newAngle;
+  }
+
+  const horizontalTarget = sign > 0 ? 0.0 : -Math.PI;
+  const semiErectTarget = -Math.PI / 2 + sign * 0.9;
+
+  const personalPlagioWeight = Math.min(0.85,
+    (params.plagiotropicStrength + profile.gravBias * 0.3) * (depth / 5.0)
+  );
+  let targetAngle = semiErectTarget + (horizontalTarget - semiErectTarget) * personalPlagioWeight;
+  targetAngle += profile.gravBias * 0.4;
+
+  const photoPush = params.phototropicStrength * sign * 0.3 * (1.0 - personalPlagioWeight) * ts;
+  const upwardPull = params.gravitropicStrength * 0.3 * ts;
+
+  let newAngle = currentAngle;
+  const toTarget = angleDiff(targetAngle, currentAngle);
+  newAngle += toTarget * params.gravitropicStrength * 0.5 * ts;
+  newAngle += photoPush;
+
+  const droopAmount = profile.droopTendency * (1.0 + depth * 0.25);
+  newAngle += droopAmount * (sign > 0 ? 1 : -1);
+
+  const upDiff = angleDiff(-Math.PI / 2, newAngle);
+  newAngle += upDiff * upwardPull;
+
+  newAngle += (rng.next() - 0.5) * profile.wiggleAmp * 2.0;
+
+  return newAngle;
+}
+
+// ── Lateral Branch Formation ──────────────────────────────────────────
+// Maximum depth for any branch. Prevents infinite recursion.
+const MAX_DEPTH = 7;
+
+function tryFormLaterals(branch, rng, treeAge) {
+  if (branch.depth >= MAX_DEPTH) return [];
+
+  const results = [];
+  // Every branch produces 2–3 lateral buds near its tip, mimicking the
+  // exponential branching of the original TreeGenerator.
+  const budCount = rng.next() < 0.4 ? 3 : 2;
+
+  for (let i = 0; i < budCount; i++) {
+    if (rng.next() > params.budBreakProbability) continue;
+
+    // Buds form in the distal third of the branch (near the tip)
+    const minIdx = Math.max(0, Math.min(branch.points.length - 1, Math.floor(branch.points.length * 0.65)));
+    const maxIdx = Math.max(minIdx, branch.points.length - 2);
+    const budIndex = minIdx + Math.floor(rng.next() * Math.max(1, maxIdx - minIdx + 1));
+
+    // Alternate sides
+    const existingCount = branch.children.length;
+    const side = existingCount % 2 === 0 ? 1.0 : -1.0;
+
+    const angleVar = (rng.next() - 0.5) * params.branchAngleVariation * 2.0;
+    const lateralAngle = branch.angle + side * params.baseBranchAngle + angleVar;
+
+    // Vigor decays with depth but stays high enough to produce meaningful branches
+    const depthPenalty = Math.pow(0.72, branch.depth);
+    const lateralVigor = Math.max(0.12, Math.min(0.85, branch.vigor * depthPenalty));
+
+    const attachPoint = branch.points[budIndex];
+    const initialLength = params.dailyGrowthRate * lateralVigor * 1.8;
+    const lateralTip = {
+      x: attachPoint.x + Math.cos(lateralAngle) * initialLength,
+      y: attachPoint.y + Math.sin(lateralAngle) * initialLength
+    };
+
+    results.push({
+      id: branch.id + '_' + (branch.children.length + results.length),
+      parentId: branch.id,
+      attachIndex: budIndex,
+      points: [attachPoint, lateralTip],
+      thicknesses: [branch.thicknesses[budIndex] * 0.55, params.thicknessGrowthRate * 0.25],
+      angle: lateralAngle,
+      vigor: lateralVigor,
+      lowVigorDays: 0,
+      depth: branch.depth + 1,
+      age: 0,
+      isAlive: true,
+      children: [],
+      leaves: [],
+      flowers: [],
+      tropismProfile: randomProfile(rng)
+    });
+  }
+  return results;
+}
+
+// ── Secondary Thickening (Pipe Model) ──────────────────────────────────
+function applyThickening(branch) {
+  const thickenedChildren = branch.children.map(c => applyThickening(c));
+  let current = { ...branch, children: thickenedChildren };
+
+  const supportedMass = countDescendantLeaves(current) + 1;
+  const targetBaseThickness = params.thicknessGrowthRate * current.age *
+    Math.pow(supportedMass, 1.0 / params.pipeModelExponent);
+
+  const newThicknesses = current.thicknesses.map((existing, i) => {
+    const t = current.thicknesses.length > 1 ? i / (current.thicknesses.length - 1) : 0;
+    const taper = Math.pow(1.0 - t, 1.5);
+    const target = targetBaseThickness * taper;
+    // Converge toward target at a tunable speed
+    const speed = params.thickeningSpeed || 0.10;
+    const newThick = existing + (target - existing) * speed;
+    return Math.max(0.25, newThick);
+  });
+
+  return { ...current, thicknesses: newThicknesses };
+}
+
+// ── Pruning ───────────────────────────────────────────────────────────
+function pruneDead(branch) {
+  const prunedChildren = branch.children
+    .map(c => pruneDead(c))
+    .filter(c => c.isAlive);
+
+  const allChildrenDead = branch.children.length > 0 && prunedChildren.length === 0;
+  const hasNoLeaves = !branch.leaves || branch.leaves.length === 0;
+  const shouldDie = !branch.isAlive || (hasNoLeaves && allChildrenDead && branch.depth > 0);
+
+  return { ...branch, children: prunedChildren, isAlive: !shouldDie };
+}
+
+// ── Top-Level Growth Step ─────────────────────────────────────────────
+function growOneDay() {
+  if (!tree) initTree();
+  tree.age++;
+  tree.trunk = growBranch(tree.trunk, tree.age);
+  tree.trunk = applyThickening(tree.trunk);
+  tree.trunk = pruneDead(tree.trunk);
+}
+
+function growDays(n) {
+  if (autoTimer) toggleAuto(); // pause auto while batch growing
+
+  const start = performance.now();
+  for (let i = 0; i < n; i++) growOneDay();
+  const elapsed = performance.now() - start;
+
+  draw();
+  updateStats();
+  document.getElementById('infoOverlay').textContent =
+    `Grew ${n} day(s) in ${elapsed.toFixed(1)}ms`;
+}
+
+// ── Statistics ─────────────────────────────────────────────────────────
+function updateStats() {
+  document.getElementById('ageStat').textContent = tree.age;
+  const allBranches = collectBranches(tree.trunk);
+  document.getElementById('branchStat').textContent = allBranches.length;
+  if (tree.trunk.points.length > 1) {
+    const trunkH = tree.trunk.points[0].y - tree.trunk.points[tree.trunk.points.length - 1].y;
+    document.getElementById('heightStat').textContent = trunkH.toFixed(0) + 'px';
+    document.getElementById('thickStat').textContent = tree.trunk.thicknesses[0].toFixed(1) + 'px';
+  }
+}
+
+function collectBranches(branch) {
+  let result = [branch];
+  for (const child of branch.children) result = result.concat(collectBranches(child));
+  return result;
+}
+
+// ── Rendering ──────────────────────────────────────────────────────────
+
+// ── Smoothing helpers ─────────────────────────────────────────────────
+
+/// Moving-average smooth of a point array (window radius r).
+function smoothPoints(pts, r) {
+  const out = [];
+  for (let i = 0; i < pts.length; i++) {
+    let sx = 0, sy = 0, n = 0;
+    for (let j = Math.max(0, i - r); j <= Math.min(pts.length - 1, i + r); j++) {
+      sx += pts[j].x; sy += pts[j].y; n++;
+    }
+    out.push({ x: sx / n, y: sy / n });
+  }
+  return out;
+}
+
+/// Tangent at index i of a polyline (unnormalised).
+function tangentAt(pts, i) {
+  if (pts.length === 1) return { x: 0, y: -1 };
+  if (i === 0) return { x: pts[1].x - pts[0].x, y: pts[1].y - pts[0].y };
+  if (i === pts.length - 1) return { x: pts[i].x - pts[i-1].x, y: pts[i].y - pts[i-1].y };
+  return { x: pts[i+1].x - pts[i-1].x, y: pts[i+1].y - pts[i-1].y };
+}
+
+function normalize(v) {
+  const len = Math.sqrt(v.x * v.x + v.y * v.y);
+  if (len < 1e-6) return { x: 0, y: -1 };
+  return { x: v.x / len, y: v.y / len };
+}
+
+function perp(v) { return { x: -v.y, y: v.x }; }
+
+// ── Main draw ─────────────────────────────────────────────────────────
+
+function draw() {
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+  canvas.width = TREE_SIZE;
+  canvas.height = TREE_SIZE;
+
+  // Sky gradient
+  const sky = ctx.createLinearGradient(0, 0, 0, BASE_Y);
+  sky.addColorStop(0, '#d4e8f5');
+  sky.addColorStop(0.7, '#eaf2e0');
+  sky.addColorStop(1, '#f0ead6');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, TREE_SIZE, BASE_Y);
+
+  // Ground
+  const gy = BASE_Y + 10;
+  const gnd = ctx.createLinearGradient(0, gy, 0, TREE_SIZE);
+  gnd.addColorStop(0, '#9b8c6c');
+  gnd.addColorStop(0.05, '#7a6e52');
+  gnd.addColorStop(0.3, '#5c4f38');
+  gnd.addColorStop(1, '#3d3224');
+  ctx.fillStyle = gnd;
+  ctx.fillRect(0, gy, TREE_SIZE, TREE_SIZE - gy);
+
+  if (!tree || !tree.trunk) return;
+
+  const allBranches = collectBranches(tree.trunk);
+
+  // Z-order: trunk first (behind), then depth 1, then 2, …
+  allBranches.sort((a, b) => a.depth - b.depth);
+
+  for (const branch of allBranches) {
+    drawSmoothBranch(ctx, branch);
+  }
+
+  // Root flare shadow
+  const trunk = tree.trunk;
+  const rootBase = trunk.points[0];
+  const rootT = trunk.thicknesses[0];
+  ctx.fillStyle = 'rgba(60,30,10,0.25)';
+  ctx.beginPath();
+  ctx.ellipse(rootBase.x, rootBase.y + rootT * 0.2, rootT * 0.9, rootT * 0.25, 0, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+// ── Smooth tapered branch drawing ─────────────────────────────────────
+
+function drawSmoothBranch(ctx, branch) {
+  const rawPts = branch.points;
+  const rawTh = branch.thicknesses;
+  if (rawPts.length < 2) return;
+
+  // Light smoothing to remove high-frequency jitter while keeping the curve
+  const pts = smoothPoints(rawPts, 1);
+  const n = pts.length;
+
+  // Root flare: extra thickness at the first few points of the trunk
+  function flare(i) {
+    if (branch.depth !== 0) return 1.0;
+    const t = i / Math.max(1, n - 1);
+    if (t > 0.08) return 1.0;
+    return 1.0 + 2.8 * Math.pow(1 - t / 0.08, 2.2);
+  }
+
+  // Build upper and lower envelopes of the filled shape
+  const upper = [];
+  const lower = [];
+
+  for (let i = 0; i < n; i++) {
+    const t = n > 1 ? i / (n - 1) : 0;
+    // Interpolate thickness from raw array at the same parametric position
+    const rawIdx = t * (rawTh.length - 1);
+    const lo = Math.floor(rawIdx);
+    const hi = Math.min(rawTh.length - 1, Math.ceil(rawIdx));
+    const frac = rawIdx - lo;
+    let thick = rawTh[lo] * (1 - frac) + rawTh[hi] * frac;
+    thick = Math.max(0.25, thick) * flare(i);
+
+    const tan = normalize(tangentAt(pts, i));
+    const p = perp(tan);
+
+    // Small high-freq noise for bark texture on thicker branches
+    let noise = 0;
+    if (thick > 2.5 && i % 3 === 0) {
+      noise = (Math.sin(i * 7.3 + branch.depth * 2.1) * 0.7 +
+               Math.cos(i * 13.7 + branch.depth * 5.3) * 0.5) * 0.35;
+    }
+
+    const offset = thick / 2 + noise;
+    upper.push({ x: pts[i].x + p.x * offset, y: pts[i].y + p.y * offset });
+    lower.push({ x: pts[i].x - p.x * offset, y: pts[i].y - p.y * offset });
+  }
+
+  // Branch colour
+  const barkR = 72 + branch.depth * 4 + Math.min(1, branch.age / 150) * 18;
+  const barkG = 38 + branch.depth * 3 + Math.min(1, branch.age / 150) * 8;
+  const barkB = 18 + branch.depth * 2;
+  const color = `rgb(${Math.floor(barkR)},${Math.floor(barkG)},${Math.floor(barkB)})`;
+
+  // Fill the branch body
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.moveTo(upper[0].x, upper[0].y);
+  for (let i = 1; i < n; i++) ctx.lineTo(upper[i].x, upper[i].y);
+  for (let i = n - 1; i >= 0; i--) ctx.lineTo(lower[i].x, lower[i].y);
+  ctx.closePath();
+  ctx.fill();
+
+  // Subtle highlight on the upper edge
+  ctx.strokeStyle = `rgba(${Math.floor(barkR+30)},${Math.floor(barkG+20)},${Math.floor(barkB+10)},0.30)`;
+  ctx.lineWidth = Math.max(0.5, rawTh[0] * 0.15);
+  ctx.beginPath();
+  ctx.moveTo(upper[0].x, upper[0].y);
+  for (let i = 1; i < n; i++) ctx.lineTo(upper[i].x, upper[i].y);
+  ctx.stroke();
+
+  // Dark shadow on lower edge
+  ctx.strokeStyle = `rgba(${Math.floor(barkR-25)},${Math.floor(barkG-15)},${Math.floor(barkB-8)},0.35)`;
+  ctx.lineWidth = Math.max(0.5, rawTh[0] * 0.12);
+  ctx.beginPath();
+  ctx.moveTo(lower[0].x, lower[0].y);
+  for (let i = 1; i < n; i++) ctx.lineTo(lower[i].x, lower[i].y);
+  ctx.stroke();
+
+  // Bark streaks on the trunk (depth 0) — thin vertical-ish lines
+  if (branch.depth <= 1 && rawTh[0] > 4) {
+    ctx.save();
+    ctx.globalAlpha = 0.12;
+    ctx.strokeStyle = '#2a1a08';
+    for (let s = -1; s <= 1; s += 2) {
+      ctx.lineWidth = 0.5;
+      ctx.beginPath();
+      const offsetPts = [];
+      for (let i = 0; i < n; i += Math.max(1, Math.floor(n / 30))) {
+        const t = i / (n - 1);
+        const thick = Math.max(0.25, rawTh[Math.min(rawTh.length - 1, Math.floor(t * (rawTh.length - 1)))] * flare(i));
+        const tan = normalize(tangentAt(pts, i));
+        const p = perp(tan);
+        const streakOff = thick * 0.25 * s * (1 - t * 0.7);
+        offsetPts.push({
+          x: pts[i].x + p.x * streakOff,
+          y: pts[i].y + p.y * streakOff
+        });
+      }
+      ctx.moveTo(offsetPts[0].x, offsetPts[0].y);
+      for (let i = 1; i < offsetPts.length; i++) {
+        ctx.lineTo(offsetPts[i].x, offsetPts[i].y);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Attachment dot at branch base to create smooth junctions
+  const base = pts[0];
+  const bt = Math.max(0.3, rawTh[0] * flare(0));
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(base.x, base.y, bt * 0.48, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+// ── UI Controls ────────────────────────────────────────────────────────
+function resetTree() {
+  if (autoTimer) toggleAuto();
+  initTree();
+  draw();
+  updateStats();
+  document.getElementById('infoOverlay').textContent = 'Tree reset.';
+}
+
+function toggleAuto() {
+  const btn = document.getElementById('autoBtn');
+  if (autoTimer) {
+    clearInterval(autoTimer);
+    autoTimer = null;
+    btn.textContent = 'Auto-Grow (every 80ms)';
+    btn.classList.remove('active');
+  } else {
+    autoTimer = setInterval(() => {
+      growOneDay();
+      draw();
+      updateStats();
+    }, 80);
+    btn.textContent = 'Stop Auto-Grow';
+    btn.classList.add('active');
+  }
+}
+
+function setPreset(name) {
+  currentPreset = name;
+  params = { ...presets[name] };
+  document.querySelectorAll('.btn-preset').forEach(b => b.classList.remove('selected'));
+  document.getElementById('presets').querySelectorAll('button').forEach(b => {
+    if (b.textContent.toLowerCase().includes(name.substring(0,4))) b.classList.add('selected');
+  });
+  // Update sliders
+  document.getElementById('apDom').value = params.apicalDominance;
+  document.getElementById('brAngle').value = Math.round(params.baseBranchAngle * 180 / Math.PI);
+  document.getElementById('plagio').value = params.plagiotropicStrength;
+  document.getElementById('grav').value = params.gravitropicStrength;
+  document.getElementById('budBreak').value = params.budBreakProbability;
+  document.getElementById('thickSpd').value = params.thickeningSpeed || 0.10;
+  onParamChange();
+  resetTree();
+}
+
+function onParamChange() {
+  params.apicalDominance = parseFloat(document.getElementById('apDom').value);
+  params.baseBranchAngle = parseFloat(document.getElementById('brAngle').value) * Math.PI / 180;
+  params.plagiotropicStrength = parseFloat(document.getElementById('plagio').value);
+  params.gravitropicStrength = parseFloat(document.getElementById('grav').value);
+  params.budBreakProbability = parseFloat(document.getElementById('budBreak').value);
+  params.thickeningSpeed = parseFloat(document.getElementById('thickSpd').value);
+
+  document.getElementById('apDomVal').textContent = params.apicalDominance.toFixed(2);
+  document.getElementById('brAngleVal').textContent = Math.round(params.baseBranchAngle * 180 / Math.PI) + '°';
+  document.getElementById('plagVal').textContent = params.plagiotropicStrength.toFixed(2);
+  document.getElementById('gravVal').textContent = params.gravitropicStrength.toFixed(2);
+  document.getElementById('budVal').textContent = params.budBreakProbability.toFixed(2);
+  document.getElementById('thickSpdVal').textContent = (params.thickeningSpeed || 0.10).toFixed(2);
+
+  // Deselect preset since params changed
+  document.querySelectorAll('.btn-preset').forEach(b => b.classList.remove('selected'));
+}
+
+// ── Keyboard Shortcuts ─────────────────────────────────────────────────
+document.addEventListener('keydown', (e) => {
+  switch(e.key) {
+    case 'ArrowRight': growDays(1); break;
+    case 'ArrowDown': growDays(10); break;
+    case 'ArrowUp': growDays(50); break;
+    case ' ': e.preventDefault(); toggleAuto(); break;
+    case 'r': if (!e.metaKey && !e.ctrlKey) resetTree(); break;
+    case '1': setPreset('deciduous'); break;
+    case '2': setPreset('conifer'); break;
+    case '3': setPreset('shrub'); break;
+  }
+});
+
+// ── Initialize ─────────────────────────────────────────────────────────
+function init() {
+  const canvas = document.getElementById('canvas');
+  canvas.width = TREE_SIZE;
+  canvas.height = TREE_SIZE;
+  initTree();
+  draw();
+  updateStats();
+}
+
+window.addEventListener('load', init);
+</script>
+</body>
+</html>
